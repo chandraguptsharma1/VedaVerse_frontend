@@ -1,12 +1,21 @@
 import React, { useState } from 'react'
 import {
   Activity,
+  Briefcase,
   Check,
+  Crosshair,
+  Flame,
+  Gamepad2,
+  Home,
+  Monitor,
+  RotateCcw,
+  Users,
   Coffee,
   Copy,
   FileCode2,
   IndianRupee,
   Layers,
+  Palmtree,
   PanelRightClose,
   PanelRightOpen,
   Pause,
@@ -18,6 +27,20 @@ import {
   Zap,
 } from 'lucide-react'
 import { AGENT_LAYOUT, useOfficeStore } from '../store/useOfficeStore'
+import TimeControls from './TimeControls'
+
+const CAMERA_DOCK = [
+  { id: 'island', label: 'Island', icon: Palmtree },
+  { id: 'overview', label: 'Overview', icon: Home },
+  { id: 'workstations', label: 'Desks', icon: Monitor },
+  { id: 'desk', label: 'Agent desk', icon: Crosshair },
+  { id: 'meeting', label: 'Meeting', icon: Users },
+  { id: 'lounge', label: 'Lounge', icon: Gamepad2 },
+  { id: 'founder', label: 'Founder', icon: Briefcase },
+  { id: 'coffee', label: 'Coffee', icon: Coffee },
+  { id: 'campfire', label: 'Campfire', icon: Flame },
+  { id: 'reset', label: 'Reset', icon: RotateCcw },
+]
 
 const TABS = [
   { id: 'agents', label: 'Agents', icon: Activity },
@@ -54,6 +77,10 @@ export default function HudOverlay() {
     addLiveProduct,
     simulateSale,
     dismissSaleToast,
+    setView,
+    cameraPreset,
+    quality,
+    setQuality,
   } = useOfficeStore()
 
   const [copiedId, setCopiedId] = useState(null)
@@ -97,6 +124,15 @@ export default function HudOverlay() {
             }`}
             title={wsConnected ? 'Live WebSocket Connected' : 'Reconnecting...'}
           />
+          <button
+            type="button"
+            onClick={() => setView('island')}
+            className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 text-slate-200 text-[11px] shrink-0"
+            title="Back to the island"
+          >
+            <Palmtree className="w-3 h-3 text-emerald-400" />
+            <span className="hidden sm:inline">Island</span>
+          </button>
           <span className="text-xs font-semibold tracking-tight text-slate-100 truncate hidden sm:inline">
             VedaVerse
           </span>
@@ -117,18 +153,20 @@ export default function HudOverlay() {
 
         {/* Camera Presets + Simulate Sale + Drawer Toggle */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="hidden sm:flex items-center bg-slate-900/80 border border-slate-800 rounded-lg p-0.5">
-            {['overview', 'meeting', 'lounge', 'reset'].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setCameraPreset(preset)}
-                className="px-2 py-0.5 text-[11px] capitalize text-slate-300 hover:text-white hover:bg-slate-800 rounded-md transition-colors"
-              >
-                {preset}
-              </button>
-            ))}
+          <div className="hidden lg:block">
+            <TimeControls />
           </div>
+          <select
+            value={quality}
+            onChange={(e) => setQuality(e.target.value)}
+            className="hidden sm:block bg-slate-900/85 border border-slate-700/80 rounded-lg px-1.5 py-1 text-[11px] text-slate-200 outline-none"
+            title="Render quality"
+            aria-label="Render quality"
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
 
           <button
             type="button"
@@ -150,6 +188,37 @@ export default function HudOverlay() {
           </button>
         </div>
       </header>
+
+      {/* Camera dock */}
+      <nav
+        className={`fixed bottom-2 left-2 z-20 flex flex-wrap items-center gap-1 max-w-[calc(100vw-1rem)] transition-[right] ${
+          drawerOpen ? 'sm:max-w-[calc(100vw-420px)]' : ''
+        }`}
+      >
+        <div className="flex items-center gap-0.5 bg-slate-950/80 border border-slate-800 rounded-xl p-0.5 backdrop-blur-md overflow-x-auto custom-scroll">
+          {CAMERA_DOCK.map((c) => {
+            const Icon = c.icon
+            const on = cameraPreset.name === c.id
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => (c.id === 'island' ? setView('island') : setCameraPreset(c.id))}
+                className={`flex items-center gap-1 px-2 py-1 text-[11px] rounded-lg whitespace-nowrap transition-colors ${
+                  on ? 'bg-sky-500/20 text-sky-200' : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                }`}
+                title={c.id === 'desk' ? `Focus ${selectedAgent?.name || 'selected agent'}'s desk` : c.label}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{c.label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="lg:hidden">
+          <TimeControls compact />
+        </div>
+      </nav>
 
       {/* Floating Sale Celebration Toast */}
       {saleToast && (

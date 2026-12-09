@@ -63,6 +63,16 @@ export const AGENT_LAYOUT = {
   },
 }
 
+function initialQuality() {
+  try {
+    const saved = localStorage.getItem('vedaverse.quality')
+    if (saved === 'low' || saved === 'medium' || saved === 'high') return saved
+  } catch {}
+  const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+  const small = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600
+  return coarse || small ? 'low' : 'medium'
+}
+
 let wsInstance = null
 let reconnectTimer = null
 let pingTimer = null
@@ -83,6 +93,24 @@ export const useOfficeStore = create((set, get) => ({
     mrr_inr: 0,
     total_revenue_inr: 0,
     sales_count: 0,
+  },
+
+  // Landing view: 'island' (landing) -> 'entering' (camera walks in) -> 'office'
+  view: 'island',
+  islandCamNonce: 0,
+  setView: (view) => set({ view, drawerOpen: false }),
+  resetIslandCamera: () => set((state) => ({ islandCamNonce: state.islandCamNonce + 1 })),
+  // Island time of day: null = live Indian time (IST); a number = preview hour (IST)
+  timePreview: null,
+  setTimePreview: (hours) => set({ timePreview: hours }),
+
+  // Render quality: 'low' | 'medium' | 'high' (persisted)
+  quality: initialQuality(),
+  setQuality: (quality) => {
+    try {
+      localStorage.setItem('vedaverse.quality', quality)
+    } catch {}
+    set({ quality })
   },
 
   // UI & 3D Camera State
@@ -280,3 +308,6 @@ export const useOfficeStore = create((set, get) => ({
     await fetch(`${RAW_API_URL}/api/webhooks/simulate-sale`, { method: 'POST' })
   },
 }))
+
+// Dev-only handle for debugging/automated checks (stripped from production builds).
+if (import.meta.env.DEV && typeof window !== 'undefined') window.__officeStore = useOfficeStore
