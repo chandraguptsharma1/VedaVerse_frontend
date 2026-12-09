@@ -4,6 +4,7 @@ import {
   Briefcase,
   Check,
   Crosshair,
+  Film,
   Flame,
   Gamepad2,
   Home,
@@ -39,6 +40,7 @@ const CAMERA_DOCK = [
   { id: 'lounge', label: 'Lounge', icon: Gamepad2 },
   { id: 'founder', label: 'Founder', icon: Briefcase },
   { id: 'coffee', label: 'Coffee', icon: Coffee },
+  { id: 'media', label: 'Media', icon: Film },
   { id: 'campfire', label: 'Campfire', icon: Flame },
   { id: 'reset', label: 'Reset', icon: RotateCcw },
 ]

@@ -395,3 +395,49 @@ export function drawMonitor(ctx, w, h, d = {}) {
   ctx.font = '13px system-ui'
   wrap(ctx, log ? `› ${log}` : '› no activity logged yet', 14, working ? 132 : 110, w - 28, 16, 2)
 }
+
+
+/** Media Studio Wing: live 6-agent trailer & video production pipeline screen. */
+export function drawMediaScreen(ctx, w, h, s = {}) {
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#1a1026')
+  g.addColorStop(1, '#0c0814')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+
+  ctx.fillStyle = '#fbbf24'
+  ctx.font = 'bold 24px Georgia, serif'
+  ctx.fillText('VedaVerse · Media & Trailer Studio', 22, 38)
+
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = '13px system-ui'
+  ctx.fillText('Scout  →  Topics  →  Script  →  Software  →  QA  →  Schedule', 22, 60)
+
+  const jobs = s.mediaJobs || []
+  if (!jobs.length) {
+    panel(ctx, 22, 82, w - 44, h - 104, 'rgba(255,255,255,0.05)')
+    ctx.fillStyle = '#e2e8f0'
+    ctx.font = 'bold 18px system-ui'
+    ctx.fillText('Studio Ready — Awaiting Popular Trailer Cycle', 40, 145)
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = '14px system-ui'
+    ctx.fillText('Open Media Tab → Run Cycle to scout trending trailers & releases.', 40, 175)
+    return
+  }
+
+  jobs.slice(0, 3).forEach((job, i) => {
+    const y = 80 + i * 74
+    panel(ctx, 22, y, w - 44, 64, 'rgba(255,255,255,0.06)')
+    const stage = String(job.stage || 'scouted').toUpperCase().replace('_', ' ')
+    ctx.fillStyle = job.stage === 'scheduled' ? '#34d399' : '#f59e0b'
+    ctx.font = 'bold 12px system-ui'
+    ctx.fillText(stage, 36, y + 22)
+    ctx.fillStyle = '#38bdf8'
+    ctx.textAlign = 'right'
+    ctx.fillText(`Pop ${Number(job.popularity_score || 8.5).toFixed(1)}/10 · ${job.assigned_agent || ''}`, w - 36, y + 22)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#f8fafc'
+    ctx.font = 'bold 15px system-ui'
+    ctx.fillText(clip(job.title, 44), 36, y + 46)
+  })
+}

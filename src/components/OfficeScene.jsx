@@ -8,6 +8,7 @@ import { CAMERA_PRESETS, WORKSTATIONS, deskCamera } from '../scene/officeLayout'
 import DayNightRig, { QUALITY } from './DayNightRig'
 import Workstation from './Workstation'
 import AgentCharacter, { AGENT_ORDER } from './AgentCharacter'
+import MediaAgents from './MediaAgents'
 import SpatialAudio from './SpatialAudio'
 
 /*
@@ -87,6 +88,7 @@ function screenState(s) {
     opportunities: s.opportunities,
     specs: s.productSpecs,
     revenueEvents: s.revenueEvents,
+    mediaJobs: s.mediaJobs,
     agents: AGENT_ORDER.map((id) => {
       const a = s.agents.find((x) => x.agent_id === id)
       return { name: a?.name || AGENT_LAYOUT[id].label.split('·')[0].trim(), color: AGENT_LAYOUT[id].color, status: a?.status || 'idle', paused: !!a?.paused }
@@ -156,6 +158,7 @@ export default function OfficeScene() {
       {AGENT_ORDER.map((id) => (
         <AgentCharacter key={`ag-${id}`} agentId={id} />
       ))}
+      <MediaAgents />
       <OrbitControls
         ref={controlsRef}
         target={start.target.toArray()}

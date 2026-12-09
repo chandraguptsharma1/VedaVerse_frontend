@@ -28,6 +28,7 @@ export const ZONES = {
   meeting: { x0: 3.5, x1: 9, z0: -9, z1: -4, door: [4.6, 5.8], table: [6.3, -6.4] },
   lounge: { x0: -13, x1: -7.5, z0: -3.5, z1: 6 },
   coffee: { x0: 3.5, x1: 9, z0: -3.5, z1: 3 },
+  media: { x0: -17.6, x1: -13.0, z0: -7.6, z1: -1.4 },
   campfire: [19, 1.5],
   hammock: [new THREE.Vector3(17.2, 0, -5.4), new THREE.Vector3(20.8, 0, -4.0)],
 }
@@ -216,6 +217,7 @@ export const CAMERA_PRESETS = {
   lounge: { pos: v(-2.5, 7, 8.5), target: v(-10.3, 0.9, 1.0) },
   founder: { pos: v(-4.8, 6.0, -0.6), target: v(-10.3, 0.9, -6.8) },
   coffee: { pos: v(13, 6.5, 6), target: v(6.5, 1, -0.6) },
+  media: { pos: v(-10.5, 6.8, 3.8), target: v(-15.3, 0.9, -4.5) },
   campfire: { pos: v(18.4, 8.5, 10.2), target: v(19.4, 0.4, -0.5) },
 }
 

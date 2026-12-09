@@ -16,6 +16,8 @@ export const AGENT_LOOKS = {
   gig_market_radar: { skin: '#8d5a3b', hair: '#0f0b08', hairStyle: 'short', pants: '#25303f', shoes: '#e94b4b', extra: 'cap' },
   revenue_monitor: { skin: '#d9a77f', hair: '#5a2e1a', hairStyle: 'long', pants: '#3b4b3f', shoes: '#f4f4f4', extra: 'headset' },
   manager_agent: { skin: '#b87a52', hair: '#6b6b6b', hairStyle: 'short', pants: '#1f2937', shoes: '#1a1a1a', extra: 'tie' },
+  media_producer: { skin: '#c68e63', hair: '#1b1410', hairStyle: 'short', pants: '#27272a', shoes: '#f59e0b', extra: 'headset' },
+  media_qa: { skin: '#e8b98f', hair: '#3b2a1e', hairStyle: 'ponytail', pants: '#312e81', shoes: '#f4f4f4', extra: 'glasses' },
 }
 
 // ---------- Shared geometries (created once) ----------

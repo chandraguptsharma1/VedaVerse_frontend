@@ -24,6 +24,7 @@ import {
   drawArcade,
   drawCafeMenu,
   drawDashboard,
+  drawMediaScreen,
   drawPainting,
   drawPresentation,
   drawRug,
@@ -756,7 +757,7 @@ export function buildOffice() {
     [14.6, 9.3, 8.5, 0.9, 2.0],
     [25.0, 8.2, 7.5, 0.4, 1.8],
     [-15.4, 8.0, 9, 2.2, 2.2],
-    [-16.0, -2.6, 10, Math.PI, 2.2],
+    [-21.2, -2.6, 10, Math.PI, 2.2],
     [-15.2, -10.2, 8.5, Math.PI + 0.6, 1.6],
     [-11.5, 11.0, 8.5, 1.8, 1.8],
     [17.0, 11.2, 8, 0.8, 1.5],
@@ -798,7 +799,7 @@ export function buildOffice() {
     for (let i = 0; i < 4; i++) batch.add('flower', flowerGeo, M.flower, m4(x + range(-0.7, 0.7) * s, y + range(0.4, 0.9) * s, z + range(-0.7, 0.7) * s, 0, 0, 0, 1.3 * s), flowerCols[Math.floor(rand() * 3)])
   }
   for (const [x, z, s] of [
-    [-14.3, 7.4, 1], [-14.4, -6, 1.1], [10.2, 8.6, 0.9], [16.2, 6.2, 0.8], [15.8, -4.6, 0.9],
+    [-14.3, 7.4, 1], [-20.5, -6, 1.1], [10.2, 8.6, 0.9], [16.2, 6.2, 0.8], [15.8, -4.6, 0.9],
     [24.2, 2.6, 0.9], [-9, 8.8, 0.9], [4.5, 8.9, 0.9], [-1, -11.2, 1], [8.5, -11.0, 1], [-11.5, -11.0, 1],
   ])
     bush(x, z, s)
@@ -834,6 +835,95 @@ export function buildOffice() {
       c.add(p)
     }
     clouds.add(c)
+  }
+
+
+  // ======================= MEDIA & TRAILER STUDIO WING (West Annex) =======================
+  {
+    const mw = ZONES.media
+    const mW = mw.x1 - mw.x0
+    const mD = mw.z1 - mw.z0
+    const mcx = (mw.x0 + mw.x1) / 2
+    const mcz = (mw.z0 + mw.z1) / 2
+
+    // Foundation + wooden floor
+    box(mW + 0.4, 0.5, mD + 0.4, M.stone, mcx, FY - 0.31, mcz, 1.2)
+    box(mW, 0.08, mD, M.floor, mcx, FY - 0.04, mcz, 1.4)
+
+    // Back wall (full height) + cutaway west & front walls
+    slab(mw.x0, mw.z0, mw.x1, mw.z0, 0, H)
+    box(mW + 0.25, 0.06, 0.28, M.cutCap, mcx, FY + H + 0.03, mw.z0)
+    slab(mw.x0, mw.z0, mw.x0, mw.z1, 0, CUT)
+    box(0.26, 0.05, mD + 0.2, M.cutCap, mw.x0, FY + CUT + 0.025, mcz)
+    slab(mw.x0, mw.z1, mw.x1, mw.z1, 0, CUT)
+    box(mW + 0.2, 0.05, 0.26, M.cutCap, mcx, FY + CUT + 0.025, mw.z1)
+
+    // Acoustic wall panels on back wall
+    for (let px = mw.x0 + 0.75; px <= mw.x1 - 0.75; px += 1.05) {
+      box(0.75, 2.0, 0.06, M.darkWood, px, FY + 1.5, mw.z0 + 0.14)
+    }
+
+    // Cinema / Trailer Screening Display
+    const mTex = tex('mediaScreen', 640, 340, (ctx, w, h) => drawMediaScreen(ctx, w, h, {}))
+    box(3.1, 1.7, 0.1, M.darkWood, mcx, FY + 1.85, mw.z0 + 0.18)
+    plane(2.9, 1.54, mTex, mcx, FY + 1.85, mw.z0 + 0.24, 0, { emissive: 0xffffff, emissiveMap: mTex, emissiveIntensity: 0.45 })
+
+    // "MEDIA STUDIO" wooden sign above the screen
+    const signT = boardTexture('MEDIA STUDIO')
+    own.push(signT)
+    const signM = new THREE.MeshStandardMaterial({ map: signT, roughness: 0.55 })
+    own.push(signM)
+    box(2.0, 0.34, 0.06, M.honey, mcx, FY + 3.0, mw.z0 + 0.16)
+    plane(1.9, 0.28, signM, mcx, FY + 3.0, mw.z0 + 0.2, 0)
+
+    // Producer & Editing Desk + Dual Monitors (Kiran's station)
+    const deskZ = mcz - 0.9
+    box(2.3, 0.08, 0.9, M.honey, mcx, FY + 0.74, deskZ)
+    for (const lx of [mcx - 0.95, mcx + 0.95]) {
+      for (const lz of [deskZ - 0.35, deskZ + 0.35]) {
+        box(0.08, 0.72, 0.08, M.darkWood, lx, FY + 0.36, lz)
+      }
+    }
+    for (const mx of [mcx - 0.5, mcx + 0.5]) {
+      box(0.86, 0.5, 0.05, M.darkWood, mx, FY + 1.1, deskZ - 0.22)
+      const glow = box(0.78, 0.42, 0.02, M.glow, mx, FY + 1.1, deskZ - 0.19)
+      glow.castShadow = false
+      glowMeshes.push(glow)
+    }
+
+    // Director's Chair
+    box(0.54, 0.06, 0.5, M.fabricTeal, mcx, FY + 0.44, deskZ + 0.78)
+    box(0.54, 0.44, 0.06, M.fabricTeal, mcx, FY + 0.7, deskZ + 1.02)
+    for (const cx2 of [mcx - 0.22, mcx + 0.22]) {
+      for (const cz2 of [deskZ + 0.56, deskZ + 0.98]) {
+        box(0.05, 0.42, 0.05, M.darkWood, cx2, FY + 0.21, cz2)
+      }
+    }
+
+    // QA & Upload Console + Studio Ring Light (Rhea's station)
+    const qx = mw.x0 + 1.15
+    const qz = mcz + 1.35
+    box(1.1, 0.08, 0.65, M.honey, qx, FY + 0.74, qz)
+    for (const lx of [qx - 0.45, qx + 0.45]) {
+      box(0.06, 0.72, 0.06, M.darkWood, lx, FY + 0.36, qz)
+    }
+    box(0.7, 0.42, 0.04, M.darkWood, qx, FY + 1.06, qz - 0.18)
+    const qGlow = box(0.62, 0.36, 0.02, M.glow, qx, FY + 1.06, qz - 0.15)
+    qGlow.castShadow = false
+    glowMeshes.push(qGlow)
+
+    const tx = mw.x1 - 1.05
+    const tz = mcz + 1.45
+    add(T(new THREE.CylinderGeometry(0.04, 0.16, 1.5, 8)), M.darkWood, tx, FY + 0.75, tz)
+    const ring = add(T(new THREE.TorusGeometry(0.26, 0.032, 8, 20)), M.glow, tx, FY + 1.6, tz)
+    ring.rotation.y = Math.PI / 5
+    glowMeshes.push(ring)
+
+    // Warm studio light
+    const mLight = new THREE.PointLight(0xffd6a5, 3, 11, 1.6)
+    mLight.position.set(mcx, FY + 2.8, mcz)
+    root.add(mLight)
+    zoneLights.push(mLight)
   }
 
   // ---- finalize instancing ----
@@ -874,7 +964,7 @@ export function buildOffice() {
     const spZ = B.z1 + 4.6
     const gy = officeGroundY(spX, spZ)
     box(0.16, 2.9, 0.16, M.darkWood, spX, gy + 1.45, spZ)
-    ;[['Island Office', 0.3], ['Fire Camp', -0.9], ['Chill Zone', 2.4], ['Beach', 3.6]].forEach(([text, ry], i) => {
+    ;[['Island Office', 0.3], ['Media Studio', 1.4], ['Fire Camp', -0.9], ['Chill Zone', 2.4]].forEach(([text, ry], i) => {
       const t = boardTexture(text)
       own.push(t)
       const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })
@@ -950,6 +1040,7 @@ export function buildOffice() {
       screens.founderPc.redraw(state)
       screens.presentation.redraw(state)
       screens.whiteboard.redraw(state)
+      if (screens.mediaScreen) screens.mediaScreen.redraw(state)
     }
   }
 
