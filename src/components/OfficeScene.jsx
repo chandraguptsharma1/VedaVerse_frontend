@@ -8,6 +8,7 @@ import { CAMERA_PRESETS, WORKSTATIONS, deskCamera } from '../scene/officeLayout'
 import DayNightRig, { QUALITY } from './DayNightRig'
 import Workstation from './Workstation'
 import AgentCharacter, { AGENT_ORDER } from './AgentCharacter'
+import SpatialAudio from './SpatialAudio'
 
 /*
  * The Vedaverse studio: an open-roof tropical wooden office on the island. The static world is
@@ -167,6 +168,7 @@ export default function OfficeScene() {
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       />
       <CameraController controlsRef={controlsRef} />
+      <SpatialAudio />
     </Canvas>
   )
 }

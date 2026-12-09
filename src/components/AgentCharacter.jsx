@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { AGENT_LAYOUT, useOfficeStore } from '../store/useOfficeStore'
 import { BREAK_SPOTS, NAV_NODES, OFF_DUTY_SPOTS, SPOTS, findPath, nearestNode } from '../scene/officeLayout'
 import Humanoid from './Humanoid'
+import { useAgentAudio } from '../audio/useAgentAudio'
 
 /*
  * An office agent: a stylised humanoid that walks the waypoint graph to wherever its REAL backend
@@ -181,6 +182,8 @@ export default function AgentCharacter({ agentId }) {
     g.position.copy(nav.pos)
     g.rotation.y = nav.rotY
   })
+
+  useAgentAudio(agentId, nav, actionRef)
 
   const paused = !!agentData?.paused
   const status = agentData?.status || 'idle'

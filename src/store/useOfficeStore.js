@@ -89,6 +89,8 @@ export const useOfficeStore = create((set, get) => ({
   liveProducts: [],
   revenueEvents: [],
   agentLogs: [],
+  teamMessages: [],
+  missions: [],
   stats: {
     mrr_inr: 0,
     total_revenue_inr: 0,
@@ -149,6 +151,8 @@ export const useOfficeStore = create((set, get) => ({
         liveProducts: data.live_products || [],
         revenueEvents: data.revenue_events || [],
         agentLogs: data.agent_logs || [],
+        teamMessages: data.team_messages || [],
+        missions: data.missions || [],
         stats: data.stats || { mrr_inr: 0, total_revenue_inr: 0, sales_count: 0 },
         loading: false,
       })
@@ -205,6 +209,18 @@ export const useOfficeStore = create((set, get) => ({
         } else if (type === 'agent_log') {
           set((state) => ({
             agentLogs: [payload, ...state.agentLogs].slice(0, 40),
+          }))
+        } else if (type === 'team_message') {
+          set((state) => ({
+            teamMessages: [payload, ...state.teamMessages.filter((m) => m.id !== payload.id)].slice(0, 40),
+          }))
+        } else if (type === 'mission_created') {
+          set((state) => ({
+            missions: [payload, ...state.missions.filter((m) => m.id !== payload.id)].slice(0, 15),
+          }))
+        } else if (type === 'mission_updated') {
+          set((state) => ({
+            missions: state.missions.map((m) => (m.id === payload.id ? payload : m)),
           }))
         } else if (type === 'opportunity_created') {
           set((state) => ({
@@ -306,6 +322,34 @@ export const useOfficeStore = create((set, get) => ({
 
   simulateSale: async () => {
     await fetch(`${RAW_API_URL}/api/webhooks/simulate-sale`, { method: 'POST' })
+  },
+
+  submitMission: async (goal) => {
+    const res = await fetch(`${RAW_API_URL}/api/missions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ goal, run_sync: true }),
+    })
+    return res.ok
+  },
+
+  triggerTeamSync: async (topic = null) => {
+    const res = await fetch(`${RAW_API_URL}/api/agents/collaborate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, auto_generate_spec: true }),
+    })
+    return res.ok
+  },
+
+  askAgent: async (agentId, message) => {
+    const res = await fetch(`${RAW_API_URL}/api/agents/${agentId}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    })
+    if (!res.ok) return null
+    return await res.json()
   },
 }))
 

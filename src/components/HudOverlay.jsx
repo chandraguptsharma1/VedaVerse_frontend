@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { AGENT_LAYOUT, useOfficeStore } from '../store/useOfficeStore'
 import TimeControls from './TimeControls'
+import SoundControls from './SoundControls'
 
 const CAMERA_DOCK = [
   { id: 'island', label: 'Island', icon: Palmtree },
@@ -60,6 +61,8 @@ export default function HudOverlay() {
     liveProducts,
     revenueEvents,
     agentLogs,
+    teamMessages,
+    missions,
     stats,
     drawerOpen,
     activeTab,
@@ -81,6 +84,9 @@ export default function HudOverlay() {
     cameraPreset,
     quality,
     setQuality,
+    submitMission,
+    triggerTeamSync,
+    askAgent,
   } = useOfficeStore()
 
   const [copiedId, setCopiedId] = useState(null)
@@ -88,6 +94,10 @@ export default function HudOverlay() {
   const [prodMarket, setProdMarket] = useState('RapidAPI')
   const [prodUrl, setProdUrl] = useState('')
   const [prodPrice, setProdPrice] = useState('399')
+  const [missionGoal, setMissionGoal] = useState('')
+  const [missionBusy, setMissionBusy] = useState(false)
+  const [askText, setAskText] = useState('')
+  const [askBusy, setAskBusy] = useState(false)
 
   const selectedAgent = agents.find((a) => a.agent_id === selectedAgentId)
   const filteredLogs = agentLogs.filter((l) => !selectedAgentId || l.agent_id === selectedAgentId)
@@ -156,6 +166,7 @@ export default function HudOverlay() {
           <div className="hidden lg:block">
             <TimeControls />
           </div>
+          <SoundControls />
           <select
             value={quality}
             onChange={(e) => setQuality(e.target.value)}
@@ -268,6 +279,55 @@ export default function HudOverlay() {
           {/* TAB 1: AGENTS & LIVE LOGS */}
           {activeTab === 'agents' && (
             <>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (!missionGoal.trim() || missionBusy) return
+                  setMissionBusy(true)
+                  try {
+                    await submitMission(missionGoal.trim())
+                    setMissionGoal('')
+                  } finally {
+                    setMissionBusy(false)
+                  }
+                }}
+                className="p-2.5 rounded-xl bg-indigo-950/35 border border-indigo-500/30 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-indigo-200 flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Founder Mission & Team Sync</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => triggerTeamSync()}
+                    className="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 text-[10px] font-medium"
+                  >
+                    Sync Now
+                  </button>
+                </div>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="e.g. Build a weekend 3D/AI micro-tool for Shopify..."
+                    value={missionGoal}
+                    onChange={(e) => setMissionGoal(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-800 text-slate-100 placeholder-slate-500 text-[11px]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={missionBusy}
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[11px] font-medium shrink-0"
+                  >
+                    {missionBusy ? 'Syncing...' : 'Assign'}
+                  </button>
+                </div>
+                {missions[0] && (
+                  <div className="text-[10px] text-slate-300 bg-slate-950/50 rounded-lg px-2 py-1 border border-slate-800/70">
+                    <span className="text-indigo-300 font-semibold">Active:</span> {missions[0].goal}
+                  </div>
+                )}
+              </form>
               <div className="grid grid-cols-3 gap-1.5">
                 {Object.entries(AGENT_LAYOUT).map(([id, cfg]) => {
                   const ag = agents.find((a) => a.agent_id === id)
@@ -331,6 +391,53 @@ export default function HudOverlay() {
                       )}
                     </button>
                   </div>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault()
+                      if (!askText.trim() || askBusy) return
+                      setAskBusy(true)
+                      try {
+                        await askAgent(selectedAgent.agent_id, askText.trim())
+                        setAskText('')
+                      } finally {
+                        setAskBusy(false)
+                      }
+                    }}
+                    className="flex gap-1.5 pt-1"
+                  >
+                    <input
+                      type="text"
+                      placeholder={`Ask ${selectedAgent.name} anything...`}
+                      value={askText}
+                      onChange={(e) => setAskText(e.target.value)}
+                      className="flex-1 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-[11px]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={askBusy}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600/85 hover:bg-emerald-500 disabled:opacity-50 text-white text-[11px] font-medium"
+                    >
+                      {askBusy ? '...' : 'Ask'}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {teamMessages.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">Team Collaboration Feed</div>
+                  {teamMessages.slice(0, 8).map((tm, idx) => (
+                    <div
+                      key={tm.id || idx}
+                      className="p-2 rounded-lg bg-indigo-950/25 border border-indigo-800/40 text-[11px] space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between text-[10px] text-indigo-300/80">
+                        <span className="font-semibold">{tm.from_agent} → {tm.to_agent}</span>
+                        <span className="uppercase">{tm.topic}</span>
+                      </div>
+                      <p className="text-slate-200 leading-snug">{tm.content}</p>
+                    </div>
+                  ))}
                 </div>
               )}
 

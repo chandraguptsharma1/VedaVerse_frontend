@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { useOfficeStore } from '../store/useOfficeStore'
 import TimeControls from './TimeControls'
+import SoundControls from './SoundControls'
 
 const ENTER_DURATION_MS = 2600
 
@@ -32,6 +33,7 @@ export default function IslandLanding() {
         <strong className="font-serif text-2xl sm:text-3xl font-bold">Vedaverse.</strong>
         <div className="flex items-center gap-2">
           <TimeControls tone="island" />
+          <SoundControls tone="island" />
           <button
             type="button"
             onClick={resetIslandCamera}
