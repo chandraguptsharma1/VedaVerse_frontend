@@ -91,6 +91,7 @@ export const useOfficeStore = create((set, get) => ({
   agentLogs: [],
   teamMessages: [],
   missions: [],
+  mediaJobs: [],
   stats: {
     mrr_inr: 0,
     total_revenue_inr: 0,
@@ -153,6 +154,7 @@ export const useOfficeStore = create((set, get) => ({
         agentLogs: data.agent_logs || [],
         teamMessages: data.team_messages || [],
         missions: data.missions || [],
+        mediaJobs: data.media_jobs || [],
         stats: data.stats || { mrr_inr: 0, total_revenue_inr: 0, sales_count: 0 },
         loading: false,
       })
@@ -221,6 +223,14 @@ export const useOfficeStore = create((set, get) => ({
         } else if (type === 'mission_updated') {
           set((state) => ({
             missions: state.missions.map((m) => (m.id === payload.id ? payload : m)),
+          }))
+        } else if (type === 'media_job_created') {
+          set((state) => ({
+            mediaJobs: [payload, ...state.mediaJobs.filter((j) => j.id !== payload.id)].slice(0, 20),
+          }))
+        } else if (type === 'media_job_updated') {
+          set((state) => ({
+            mediaJobs: state.mediaJobs.map((j) => (j.id === payload.id ? payload : j)),
           }))
         } else if (type === 'opportunity_created') {
           set((state) => ({
@@ -339,6 +349,16 @@ export const useOfficeStore = create((set, get) => ({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topic, auto_generate_spec: true }),
     })
+    return res.ok
+  },
+
+  runMediaPipeline: async () => {
+    const res = await fetch(`${RAW_API_URL}/api/media/pipeline/run`, { method: 'POST' })
+    return res.ok
+  },
+
+  advanceMediaJob: async (jobId) => {
+    const res = await fetch(`${RAW_API_URL}/api/media/jobs/${jobId}/advance`, { method: 'POST' })
     return res.ok
   },
 

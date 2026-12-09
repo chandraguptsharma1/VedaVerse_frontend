@@ -48,6 +48,7 @@ const TABS = [
   { id: 'opportunities', label: 'ROI Opps', icon: TrendingUp },
   { id: 'specs', label: 'MVP Specs', icon: FileCode2 },
   { id: 'radar', label: 'Radar', icon: Radio },
+  { id: 'media', label: 'Media', icon: Flame },
   { id: 'revenue', label: 'Revenue', icon: IndianRupee },
 ]
 
@@ -63,6 +64,7 @@ export default function HudOverlay() {
     agentLogs,
     teamMessages,
     missions,
+    mediaJobs,
     stats,
     drawerOpen,
     activeTab,
@@ -87,6 +89,8 @@ export default function HudOverlay() {
     submitMission,
     triggerTeamSync,
     askAgent,
+    runMediaPipeline,
+    advanceMediaJob,
   } = useOfficeStore()
 
   const [copiedId, setCopiedId] = useState(null)
@@ -98,6 +102,7 @@ export default function HudOverlay() {
   const [missionBusy, setMissionBusy] = useState(false)
   const [askText, setAskText] = useState('')
   const [askBusy, setAskBusy] = useState(false)
+  const [mediaBusy, setMediaBusy] = useState(false)
 
   const selectedAgent = agents.find((a) => a.agent_id === selectedAgentId)
   const filteredLogs = agentLogs.filter((l) => !selectedAgentId || l.agent_id === selectedAgentId)
@@ -617,6 +622,81 @@ export default function HudOverlay() {
                     >
                       Open Source ({lead.source}) →
                     </a>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* TAB: MEDIA & TRAILER STUDIO */}
+          {activeTab === 'media' && (
+            <div className="space-y-2.5">
+              <div className="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/30 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold text-amber-200">Media & Trailer Dept (6 Balanced Agents)</div>
+                    <div className="text-[10px] text-slate-400">Scout → Topics → Script → Software → QA → Schedule</div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={mediaBusy}
+                    onClick={async () => {
+                      setMediaBusy(true)
+                      try {
+                        await runMediaPipeline()
+                      } finally {
+                        setMediaBusy(false)
+                      }
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white text-[11px] font-medium shrink-0"
+                  >
+                    {mediaBusy ? 'Running...' : 'Run Cycle'}
+                  </button>
+                </div>
+              </div>
+
+              {mediaJobs.length === 0 ? (
+                <p className="text-slate-400">Click "Run Cycle" to scout popular trailers & start the balanced 6-agent pipeline.</p>
+              ) : (
+                mediaJobs.map((job) => (
+                  <div key={job.id} className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-semibold uppercase">
+                        {String(job.stage || 'scouted').replace('_', ' ')}
+                      </span>
+                      <span className="text-[10px] text-emerald-300 font-semibold">
+                        Pop {Number(job.popularity_score || 8.5).toFixed(1)}/10
+                      </span>
+                    </div>
+                    <h4 className="font-semibold text-slate-100 leading-snug">{job.title}</h4>
+                    <div className="text-[10px] text-slate-400">Assigned: <span className="text-sky-300">{job.assigned_agent}</span></div>
+
+                    {job.shorts_topics?.length > 0 && (
+                      <div className="text-[11px] text-slate-300 space-y-0.5">
+                        <div className="text-[10px] font-semibold text-slate-400 uppercase">Shorts Topics</div>
+                        {job.shorts_topics.slice(0, 2).map((t, i) => (
+                          <div key={i}>• {t}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    {job.publish_metadata?.youtube_title && (
+                      <div className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-700/40 text-[11px] space-y-0.5">
+                        <div className="text-[10px] font-semibold text-emerald-300">Scheduled: {job.scheduled_at_ist}</div>
+                        <div className="text-slate-100 font-medium">{job.publish_metadata.youtube_title}</div>
+                        <div className="text-[10px] text-slate-400">Thumb: {job.publish_metadata.thumbnail_text_overlay}</div>
+                      </div>
+                    )}
+
+                    {job.stage !== 'scheduled' && (
+                      <button
+                        type="button"
+                        onClick={() => advanceMediaJob(job.id)}
+                        className="w-full py-1.5 rounded-lg bg-sky-600/85 hover:bg-sky-500 text-white text-[11px] font-medium"
+                      >
+                        Advance Next Agent →
+                      </button>
+                    )}
                   </div>
                 ))
               )}
