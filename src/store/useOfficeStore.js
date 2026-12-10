@@ -92,6 +92,8 @@ export const useOfficeStore = create((set, get) => ({
   teamMessages: [],
   missions: [],
   mediaJobs: [],
+  latestMovies: [],
+  movieProjects: [],
   stats: {
     mrr_inr: 0,
     total_revenue_inr: 0,
@@ -360,6 +362,41 @@ export const useOfficeStore = create((set, get) => ({
   advanceMediaJob: async (jobId) => {
     const res = await fetch(`${RAW_API_URL}/api/media/jobs/${jobId}/advance`, { method: 'POST' })
     return res.ok
+  },
+
+  fetchLatestMovies: async (sortBy = 'popularity.desc', query = '') => {
+    const params = new URLSearchParams({ sort_by: sortBy })
+    if (query.trim()) params.set('query', query.trim())
+    const res = await fetch(`${RAW_API_URL}/api/media/movies/latest?${params.toString()}`)
+    if (!res.ok) return []
+    const data = await res.json()
+    const results = data.results || []
+    set({ latestMovies: results })
+    return results
+  },
+
+  createShortsFromMovie: async (movie) => {
+    const res = await fetch(`${RAW_API_URL}/api/media/movies/create-shorts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(movie),
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    if (data.job) {
+      set((state) => ({
+        mediaJobs: [data.job, ...state.mediaJobs.filter((j) => j.id !== data.job.id)].slice(0, 20),
+      }))
+    }
+    return data.job || null
+  },
+
+  fetchMovieProjects: async () => {
+    const res = await fetch(`${RAW_API_URL}/api/media/movies/projects?limit=8`)
+    if (!res.ok) return { projects: [], queue: [] }
+    const data = await res.json()
+    set({ movieProjects: data.projects || [] })
+    return data
   },
 
   askAgent: async (agentId, message) => {

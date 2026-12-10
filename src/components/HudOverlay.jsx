@@ -67,6 +67,8 @@ export default function HudOverlay() {
     teamMessages,
     missions,
     mediaJobs,
+    latestMovies,
+    movieProjects,
     stats,
     drawerOpen,
     activeTab,
@@ -93,6 +95,9 @@ export default function HudOverlay() {
     askAgent,
     runMediaPipeline,
     advanceMediaJob,
+    fetchLatestMovies,
+    createShortsFromMovie,
+    fetchMovieProjects,
   } = useOfficeStore()
 
   const [copiedId, setCopiedId] = useState(null)
@@ -105,6 +110,10 @@ export default function HudOverlay() {
   const [askText, setAskText] = useState('')
   const [askBusy, setAskBusy] = useState(false)
   const [mediaBusy, setMediaBusy] = useState(false)
+  const [movieSort, setMovieSort] = useState('popularity.desc')
+  const [movieQuery, setMovieQuery] = useState('')
+  const [moviesBusy, setMoviesBusy] = useState(false)
+  const [creatingMovieKey, setCreatingMovieKey] = useState(null)
 
   const selectedAgent = agents.find((a) => a.agent_id === selectedAgentId)
   const filteredLogs = agentLogs.filter((l) => !selectedAgentId || l.agent_id === selectedAgentId)
@@ -523,6 +532,18 @@ export default function HudOverlay() {
                   </div>
                 ))
               )}
+
+              {movieProjects.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Connected Movie Studio Projects</div>
+                  {movieProjects.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+                      <span className="text-slate-200 truncate">#{p.id} {p.title}</span>
+                      <span className="text-[10px] text-emerald-300 shrink-0">{p.status} ({p.progress_percent || 0}%)</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -591,6 +612,18 @@ export default function HudOverlay() {
                   </div>
                 ))
               )}
+
+              {movieProjects.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Connected Movie Studio Projects</div>
+                  {movieProjects.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+                      <span className="text-slate-200 truncate">#{p.id} {p.title}</span>
+                      <span className="text-[10px] text-emerald-300 shrink-0">{p.status} ({p.progress_percent || 0}%)</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -627,6 +660,18 @@ export default function HudOverlay() {
                   </div>
                 ))
               )}
+
+              {movieProjects.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Connected Movie Studio Projects</div>
+                  {movieProjects.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+                      <span className="text-slate-200 truncate">#{p.id} {p.title}</span>
+                      <span className="text-[10px] text-emerald-300 shrink-0">{p.status} ({p.progress_percent || 0}%)</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -646,6 +691,7 @@ export default function HudOverlay() {
                       setMediaBusy(true)
                       try {
                         await runMediaPipeline()
+                        await fetchMovieProjects()
                       } finally {
                         setMediaBusy(false)
                       }
@@ -655,6 +701,84 @@ export default function HudOverlay() {
                     {mediaBusy ? 'Running...' : 'Run Cycle'}
                   </button>
                 </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-slate-900/90 border border-sky-500/30 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-semibold text-sky-200">Movie Suggestion API (TMDB + Studio)</div>
+                    <div className="text-[10px] text-slate-400">Fetch latest movies → generate topic & 9:16 Shorts</div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={moviesBusy}
+                    onClick={async () => {
+                      setMoviesBusy(true)
+                      try {
+                        await fetchLatestMovies(movieSort, movieQuery)
+                        await fetchMovieProjects()
+                      } finally {
+                        setMoviesBusy(false)
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-[11px] font-medium shrink-0"
+                  >
+                    {moviesBusy ? 'Loading...' : 'Fetch Latest'}
+                  </button>
+                </div>
+                <div className="flex gap-1.5">
+                  <select
+                    value={movieSort}
+                    onChange={(e) => setMovieSort(e.target.value)}
+                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200"
+                  >
+                    <option value="popularity.desc">Trending</option>
+                    <option value="primary_release_date.desc">Latest Releases</option>
+                    <option value="vote_average.desc">Top Rated</option>
+                  </select>
+                  <input
+                    value={movieQuery}
+                    onChange={(e) => setMovieQuery(e.target.value)}
+                    placeholder="Search movie title..."
+                    className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-100 placeholder:text-slate-500"
+                  />
+                </div>
+                {latestMovies.length > 0 && (
+                  <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                    {latestMovies.slice(0, 6).map((m, idx) => {
+                      const key = m.tmdb_id || `${m.title}-${idx}`
+                      const busy = creatingMovieKey === key
+                      return (
+                        <div key={key} className="p-2 rounded-lg bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-slate-100 truncate">
+                              {m.title} {m.year ? `(${m.year})` : ''}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              TMDB {Number(m.vote_average || 0).toFixed(1)}/10
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={Boolean(creatingMovieKey)}
+                            onClick={async () => {
+                              setCreatingMovieKey(key)
+                              try {
+                                await createShortsFromMovie(m)
+                                await fetchMovieProjects()
+                              } finally {
+                                setCreatingMovieKey(null)
+                              }
+                            }}
+                            className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-[10px] font-medium shrink-0"
+                          >
+                            {busy ? 'Creating...' : 'Topic & Shorts'}
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
 
               {mediaJobs.length === 0 ? (
@@ -682,6 +806,17 @@ export default function HudOverlay() {
                       </div>
                     )}
 
+                    {job.render_output?.mode === 'live_software' && job.render_output?.response && (
+                      <div className="p-2 rounded-lg bg-sky-950/30 border border-sky-700/40 text-[10px] space-y-0.5">
+                        <div className="font-semibold text-sky-300">
+                          Movie Studio #{job.render_output.response.project_id} · {job.render_output.response.job_code}
+                        </div>
+                        <div className="text-slate-300">
+                          Status: {String(job.render_output.response.status || 'queued').toUpperCase()}
+                        </div>
+                      </div>
+                    )}
+
                     {job.publish_metadata?.youtube_title && (
                       <div className="p-2 rounded-lg bg-emerald-950/30 border border-emerald-700/40 text-[11px] space-y-0.5">
                         <div className="text-[10px] font-semibold text-emerald-300">Scheduled: {job.scheduled_at_ist}</div>
@@ -701,6 +836,18 @@ export default function HudOverlay() {
                     )}
                   </div>
                 ))
+              )}
+
+              {movieProjects.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-slate-400 uppercase">Connected Movie Studio Projects</div>
+                  {movieProjects.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+                      <span className="text-slate-200 truncate">#{p.id} {p.title}</span>
+                      <span className="text-[10px] text-emerald-300 shrink-0">{p.status} ({p.progress_percent || 0}%)</span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
