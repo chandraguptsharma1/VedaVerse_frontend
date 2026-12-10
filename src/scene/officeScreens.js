@@ -441,3 +441,102 @@ export function drawMediaScreen(ctx, w, h, s = {}) {
     ctx.fillText(clip(job.title, 44), 36, y + 46)
   })
 }
+
+
+export function drawRellyBeeEditScreen(ctx, w, h, s = {}, t = 0) {
+  ctx.fillStyle = '#141210'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#facc15'
+  ctx.font = 'bold 16px system-ui'
+  ctx.fillText('RellyBee CutLab · Timeline', 14, 24)
+  const tracks = ['#eab308', '#38bdf8', '#f97316', '#34d399']
+  tracks.forEach((col, r) => {
+    const y = 38 + r * 24
+    ctx.fillStyle = '#1f1d1a'
+    ctx.fillRect(14, y, w - 28, 18)
+    for (let k = 0; k < 4; k++) {
+      ctx.fillStyle = col
+      ctx.fillRect(20 + k * 58 + (r % 2) * 14, y + 2, 42, 14)
+    }
+  })
+  const px = 20 + ((t * 28) % (w - 40))
+  ctx.strokeStyle = '#fef3c7'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(px, 34)
+  ctx.lineTo(px, h - 14)
+  ctx.stroke()
+}
+
+export function drawRellyBeeBoothWave(ctx, w, h, t = 0, recording = false) {
+  ctx.fillStyle = '#111827'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = recording ? '#ef4444' : '#eab308'
+  ctx.beginPath()
+  ctx.arc(20, 20, 6, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#fef3c7'
+  ctx.font = 'bold 14px system-ui'
+  ctx.fillText(recording ? 'REC · VOICEOVER BOOTH' : 'BOOTH STANDBY', 34, 25)
+  const bars = 26
+  const bw = (w - 28) / bars
+  for (let i = 0; i < bars; i++) {
+    const amp = recording ? 0.3 + 0.65 * Math.abs(Math.sin(t * 7 + i * 0.6)) : 0.14 + 0.08 * Math.sin(t * 2 + i)
+    const bh = amp * (h - 54)
+    ctx.fillStyle = recording ? '#facc15' : '#64748b'
+    ctx.fillRect(14 + i * bw, h - 16 - bh, bw - 3, bh)
+  }
+}
+
+export function drawRellyBeeDesignScreen(ctx, w, h) {
+  ctx.fillStyle = '#1c1917'
+  ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = '#fef3c7'
+  ctx.font = 'bold 15px system-ui'
+  ctx.fillText('Pixel · Thumbnail & Palette', 14, 24)
+  const swatches = ['#eab308', '#1c1917', '#fef3c7', '#0d9488', '#f97316']
+  swatches.forEach((c, i) => {
+    ctx.fillStyle = c
+    ctx.fillRect(14 + i * 44, 36, 36, 22)
+  })
+  panel(ctx, 14, 68, w - 28, h - 80, '#292524')
+  ctx.fillStyle = '#facc15'
+  ctx.font = 'bold 18px Georgia, serif'
+  ctx.fillText('ORIGINAL FEATURE', 26, 102)
+  ctx.fillStyle = '#fef3c7'
+  ctx.font = '13px system-ui'
+  ctx.fillText('Thumbnails · Color Grading · Key Art', 26, 128)
+}
+
+export function drawRellyBeeCinemaScreen(ctx, w, h, s = {}, t = 0) {
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#1c1917')
+  g.addColorStop(1, '#090d16')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, w, h)
+  ctx.strokeStyle = '#eab308'
+  ctx.lineWidth = 4
+  ctx.strokeRect(8, 8, w - 16, h - 16)
+  ctx.fillStyle = '#facc15'
+  ctx.font = 'bold 22px Georgia, serif'
+  ctx.fillText('RellyBee Screening Room', 24, 42)
+  const proj = (s.rellybeeProjects || [])[0]
+  ctx.fillStyle = '#fef3c7'
+  ctx.font = 'bold 16px system-ui'
+  ctx.fillText(proj ? clip(proj.title, 38) : 'Awaiting Next Original Film Breakdown', 24, 84)
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = '13px system-ui'
+  ctx.fillText(proj ? `Stage: ${String(proj.stage || '').toUpperCase().replace(/_/g, ' ')}` : 'Development / Demo Preview Mode', 24, 112)
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.5)
+  ctx.fillStyle = `rgba(234, 179, 8, ${0.25 + pulse * 0.35})`
+  ctx.beginPath()
+  ctx.arc(w / 2, h - 48, 22, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#fef3c7'
+  ctx.beginPath()
+  ctx.moveTo(w / 2 - 6, h - 58)
+  ctx.lineTo(w / 2 + 10, h - 48)
+  ctx.lineTo(w / 2 - 6, h - 38)
+  ctx.closePath()
+  ctx.fill()
+}

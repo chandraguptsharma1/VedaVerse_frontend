@@ -7,6 +7,7 @@ import { EMITTERS, BIRD_PERCHES, NIGHT_BIRD_RING, EVENT_SPOTS } from '../audio/e
 import { istHoursNow } from '../scene/istTime'
 import { B } from '../scene/officeLayout'
 import { useOfficeStore } from '../store/useOfficeStore'
+import { useStudioStore } from '../store/useStudioStore'
 
 /*
  * Spatial audio for the island + office scene (rendered inside the R3F <Canvas>).
@@ -149,9 +150,12 @@ export default function SpatialAudio() {
       const camInside = (1 - smooth(0, 4, distToOffice(camera.position.x, camera.position.z))) * (1 - smooth(4.5, 14, camera.position.y))
       inside = Math.max(0.45 * targetInside, camInside)
     }
+    // RellyBee: being inside the cottage (roof lifted) muffles the outdoors just like the main office
+    const studioOpen = !!useStudioStore.getState().studioView
+    if (studioOpen) inside = Math.max(inside, 0.9)
     st.interior += (inside - st.interior) * (1 - Math.exp(-dt * 1.6))
     audioManager.setInterior(st.interior)
-    const roof = s.view === 'island' ? 1 : 0 // roof on → office muffled from outside
+    const roof = s.view === 'island' && !studioOpen ? 1 : 0 // roof on → office muffled from outside
     st.roof += (roof - st.roof) * (1 - Math.exp(-dt * 1.2))
     audioManager.setOfficeMuffle(st.roof)
 

@@ -1,3 +1,4 @@
+import { useRellyBeeStore } from './useRellyBeeStore'
 import { create } from 'zustand'
 
 const RAW_API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
@@ -92,6 +93,7 @@ export const useOfficeStore = create((set, get) => ({
   teamMessages: [],
   missions: [],
   mediaJobs: [],
+  codingBuilds: [],
   latestMovies: [],
   movieProjects: [],
   stats: {
@@ -102,8 +104,11 @@ export const useOfficeStore = create((set, get) => ({
 
   // Landing view: 'island' (landing) -> 'entering' (camera walks in) -> 'office'
   view: 'island',
+  activeOffice: 'vedaverse',
   islandCamNonce: 0,
   setView: (view) => set({ view, drawerOpen: false }),
+  setActiveOffice: (activeOffice) => set({ activeOffice }),
+  enterOffice: (office) => set((state) => ({ activeOffice: office, view: 'office', drawerOpen: false, cameraPreset: { name: office === 'rellybee' ? 'rellybee' : 'overview', nonce: state.cameraPreset.nonce + 1 } })),
   resetIslandCamera: () => set((state) => ({ islandCamNonce: state.islandCamNonce + 1 })),
   // Island time of day: null = live Indian time (IST); a number = preview hour (IST)
   timePreview: null,
@@ -157,6 +162,7 @@ export const useOfficeStore = create((set, get) => ({
         teamMessages: data.team_messages || [],
         missions: data.missions || [],
         mediaJobs: data.media_jobs || [],
+        codingBuilds: data.coding_builds || [],
         stats: data.stats || { mrr_inr: 0, total_revenue_inr: 0, sales_count: 0 },
         loading: false,
       })
@@ -171,7 +177,9 @@ export const useOfficeStore = create((set, get) => ({
       return
     }
     const wsUrl = getWsUrl()
-    const ws = new WebSocket(wsUrl)
+    const secret = sessionStorage.getItem('office.admin') || ''
+    const encoded = btoa(unescape(encodeURIComponent(secret))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+    const ws = new WebSocket(wsUrl, [`office.${encoded}`])
     wsInstance = ws
 
     ws.onopen = () => {
@@ -229,6 +237,12 @@ export const useOfficeStore = create((set, get) => ({
         } else if (type === 'media_job_created') {
           set((state) => ({
             mediaJobs: [payload, ...state.mediaJobs.filter((j) => j.id !== payload.id)].slice(0, 20),
+          }))
+        } else if (type && type.startsWith('rellybee_')) {
+          useRellyBeeStore.getState().handleWsEvent(type, payload)
+        } else if (type === 'coding_build_ready') {
+          set((state) => ({
+            codingBuilds: [payload, ...state.codingBuilds.filter((b) => b.spec_id !== payload.spec_id)].slice(0, 20),
           }))
         } else if (type === 'media_job_updated') {
           set((state) => ({
@@ -330,6 +344,34 @@ export const useOfficeStore = create((set, get) => ({
       body: JSON.stringify(payload),
     })
     return res.ok
+  },
+
+  submitRequirementToCodingLab: async (requirement, marketplace = 'auto') => {
+    const res = await fetch(`${RAW_API_URL}/api/coding/from-requirement`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requirement, marketplace }),
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    if (data.spec) {
+      set((state) => ({
+        productSpecs: [data.spec, ...state.productSpecs.filter((x) => x.id !== data.spec.id)],
+      }))
+    }
+    if (data.build) {
+      set((state) => ({
+        codingBuilds: [data.build, ...state.codingBuilds.filter((b) => b.spec_id !== data.build.spec_id)],
+      }))
+    }
+    return data
+  },
+
+  buildAndDownloadZip: async (specId) => {
+    const res = await fetch(`${RAW_API_URL}/api/coding/build/${specId}`, { method: 'POST' })
+    if (!res.ok) return false
+    window.open(`${RAW_API_URL}/api/coding/download/${specId}`, '_blank')
+    return true
   },
 
   simulateSale: async () => {

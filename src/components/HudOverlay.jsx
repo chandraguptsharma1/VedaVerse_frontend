@@ -11,6 +11,7 @@ import {
   Monitor,
   RotateCcw,
   Users,
+  Clapperboard,
   Coffee,
   Copy,
   FileCode2,
@@ -30,18 +31,36 @@ import {
 import { AGENT_LAYOUT, useOfficeStore } from '../store/useOfficeStore'
 import TimeControls from './TimeControls'
 import SoundControls from './SoundControls'
+import AgentProfile from './AgentProfile'
+import { useStudioStore } from '../store/useStudioStore'
 
-const CAMERA_DOCK = [
+const VEDAVERSE_DOCK = [
   { id: 'island', label: 'Island', icon: Palmtree },
-  { id: 'overview', label: 'Overview', icon: Home },
+  { id: 'overview', label: 'Vedaverse', icon: Home },
+  { id: 'rellybee', label: 'RellyBee', icon: Clapperboard },
   { id: 'workstations', label: 'Desks', icon: Monitor },
   { id: 'desk', label: 'Agent desk', icon: Crosshair },
   { id: 'meeting', label: 'Meeting', icon: Users },
   { id: 'lounge', label: 'Lounge', icon: Gamepad2 },
   { id: 'founder', label: 'Founder', icon: Briefcase },
   { id: 'coffee', label: 'Coffee', icon: Coffee },
-  { id: 'media', label: 'Media', icon: Film },
-  { id: 'campfire', label: 'Campfire', icon: Flame },
+  { id: 'coding', label: 'Coding Lab', icon: FileCode2 },
+  { id: 'outdoor_cinema', label: 'Cinema', icon: Film },
+  { id: 'campfire', label: 'Beach', icon: Flame },
+  { id: 'reset', label: 'Reset', icon: RotateCcw },
+]
+
+const RELLYBEE_DOCK = [
+  { id: 'island', label: 'Island', icon: Palmtree },
+  { id: 'overview', label: 'Vedaverse', icon: Home },
+  { id: 'rb_overview', label: 'RellyBee', icon: Clapperboard },
+  { id: 'rb_research', label: 'Research', icon: Briefcase },
+  { id: 'rb_editing', label: 'Editing', icon: Monitor },
+  { id: 'rb_booth', label: 'Rec Booth', icon: Radio },
+  { id: 'rb_design', label: 'Design', icon: Sparkles },
+  { id: 'rb_theatre', label: 'Theatre', icon: Film },
+  { id: 'outdoor_cinema', label: 'Cinema', icon: Film },
+  { id: 'campfire', label: 'Beach', icon: Flame },
   { id: 'reset', label: 'Reset', icon: RotateCcw },
 ]
 
@@ -85,8 +104,14 @@ export default function HudOverlay() {
     updateOpportunityStatus,
     addLiveProduct,
     simulateSale,
+    buildAndDownloadZip,
+    submitRequirementToCodingLab,
+    codingBuilds,
+    apiBaseUrl,
     dismissSaleToast,
     setView,
+    activeOffice,
+    enterOffice,
     cameraPreset,
     quality,
     setQuality,
@@ -110,6 +135,11 @@ export default function HudOverlay() {
   const [askText, setAskText] = useState('')
   const [askBusy, setAskBusy] = useState(false)
   const [mediaBusy, setMediaBusy] = useState(false)
+  const [buildingSpecId, setBuildingSpecId] = useState(null)
+  const [reqText, setReqText] = useState('')
+  const [reqMarket, setReqMarket] = useState('auto')
+  const [reqBusy, setReqBusy] = useState(false)
+
   const [movieSort, setMovieSort] = useState('popularity.desc')
   const [movieQuery, setMovieQuery] = useState('')
   const [moviesBusy, setMoviesBusy] = useState(false)
@@ -186,7 +216,7 @@ export default function HudOverlay() {
           <select
             value={quality}
             onChange={(e) => setQuality(e.target.value)}
-            className="hidden sm:block bg-slate-900/85 border border-slate-700/80 rounded-lg px-1.5 py-1 text-[11px] text-slate-200 outline-none"
+            className="hidden sm:block whitespace-nowrap shrink-0 bg-slate-900/85 border border-slate-700/80 rounded-lg px-1.5 py-1 text-[11px] text-slate-200 outline-none"
             title="Render quality"
             aria-label="Render quality"
           >
@@ -202,6 +232,15 @@ export default function HudOverlay() {
           >
             <Zap className="w-3 h-3" />
             <span>Simulate Sale</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => useStudioStore.getState().enterStudio('overview')}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition-colors ${'bg-stone-900/90 hover:bg-stone-800 border-amber-500/40 text-amber-300'}`}
+          >
+            <Clapperboard className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">RellyBee</span>
           </button>
 
           <button
@@ -223,14 +262,19 @@ export default function HudOverlay() {
         }`}
       >
         <div className="flex items-center gap-0.5 bg-slate-950/80 border border-slate-800 rounded-xl p-0.5 backdrop-blur-md overflow-x-auto custom-scroll">
-          {CAMERA_DOCK.map((c) => {
+          {VEDAVERSE_DOCK.map((c) => {
             const Icon = c.icon
             const on = cameraPreset.name === c.id
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => (c.id === 'island' ? setView('island') : setCameraPreset(c.id))}
+                onClick={() => {
+                  if (c.id === 'island') setView('island')
+                  else if (c.id === 'rellybee') useStudioStore.getState().enterStudio('overview')
+                  else if (c.id === 'overview') enterOffice('vedaverse')
+                  else setCameraPreset(c.id)
+                }}
                 className={`flex items-center gap-1 px-2 py-1 text-[11px] rounded-lg whitespace-nowrap transition-colors ${
                   on ? 'bg-sky-500/20 text-sky-200' : 'text-slate-300 hover:text-white hover:bg-slate-800'
                 }`}
@@ -314,13 +358,23 @@ export default function HudOverlay() {
                     <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                     <span>Founder Mission & Team Sync</span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => triggerTeamSync()}
-                    className="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 text-[10px] font-medium"
-                  >
-                    Sync Now
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => fetch(`${apiBaseUrl}/api/manager/autopilot`, { method: 'POST' })}
+                      className="px-2 py-0.5 rounded-md bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 text-[10px] font-medium"
+                      title="Run Master Manager Atlas Autopilot & send Telegram Action Brief"
+                    >
+                      Autopilot
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => triggerTeamSync()}
+                      className="px-2 py-0.5 rounded-md bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 text-[10px] font-medium"
+                    >
+                      Sync Now
+                    </button>
+                  </div>
                 </div>
                 <div className="flex gap-1.5">
                   <input
@@ -380,6 +434,7 @@ export default function HudOverlay() {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-300">{selectedAgent.current_task}</p>
+                  <AgentProfile agentId={selectedAgent.agent_id} />
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="button"
@@ -547,9 +602,74 @@ export default function HudOverlay() {
             </div>
           )}
 
-          {/* TAB 3: WEEKEND MVP SPECS */}
+          {/* TAB 3: WEEKEND MVP SPECS & CODING LAB */}
           {activeTab === 'specs' && (
             <div className="space-y-3">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (!reqText.trim() || reqBusy) return
+                  setReqBusy(true)
+                  try {
+                    await submitRequirementToCodingLab(reqText.trim(), reqMarket)
+                    setReqText('')
+                  } finally {
+                    setReqBusy(false)
+                  }
+                }}
+                className="p-2.5 rounded-xl bg-emerald-950/35 border border-emerald-500/35 space-y-2"
+              >
+                <div className="text-[11px] font-semibold text-emerald-200 flex items-center gap-1.5">
+                  <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>New Requirement → Coding Lab (.zip)</span>
+                </div>
+                <input
+                  type="text"
+                  placeholder="e.g. Chrome tool to export LinkedIn saved posts to CSV"
+                  value={reqText}
+                  onChange={(e) => setReqText(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-[11px]"
+                />
+                <div className="flex gap-1.5">
+                  <select
+                    value={reqMarket}
+                    onChange={(e) => setReqMarket(e.target.value)}
+                    className="px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-[11px]"
+                  >
+                    <option value="auto">Auto Marketplace</option>
+                    <option value="Chrome Web Store">Chrome Web Store</option>
+                    <option value="RapidAPI">RapidAPI</option>
+                    <option value="Gumroad">Gumroad</option>
+                    <option value="Shopify">Shopify</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={reqBusy}
+                    className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium text-[11px]"
+                  >
+                    {reqBusy ? 'Coders Building...' : 'Assign & Build .zip'}
+                  </button>
+                </div>
+              </form>
+
+              {codingBuilds.length > 0 && (
+                <div className="p-2.5 rounded-xl bg-slate-900/75 border border-emerald-500/30 space-y-1.5">
+                  <div className="text-[10px] font-semibold text-emerald-300 uppercase">Ready-to-Sell .zip Builds</div>
+                  {codingBuilds.slice(0, 4).map((b) => (
+                    <div key={b.id || b.spec_id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-800/70 last:border-b-0">
+                      <span className="text-slate-100 truncate">{b.product_name}</span>
+                      <a
+                        href={`${apiBaseUrl}/api/coding/download/${b.spec_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2 py-0.5 rounded bg-emerald-600/80 hover:bg-emerald-500 text-white text-[10px] font-medium shrink-0"
+                      >
+                        Download .zip
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
               {productSpecs.length === 0 ? (
                 <p className="text-slate-400">
                   Click "Generate MVP Spec" on any ROI Opportunity to draft a weekend blueprint and SEO listing.
@@ -609,6 +729,23 @@ export default function HudOverlay() {
                       <div className="font-medium text-slate-100">{spec.seo_listing_title}</div>
                       <p className="text-[11px] text-slate-400">{spec.seo_listing_description}</p>
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={buildingSpecId === spec.id}
+                      onClick={async () => {
+                        setBuildingSpecId(spec.id)
+                        try {
+                          await buildAndDownloadZip(spec.id)
+                        } finally {
+                          setBuildingSpecId(null)
+                        }
+                      }}
+                      className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium text-[11px] flex items-center justify-center gap-1.5"
+                    >
+                      <FileCode2 className="w-3.5 h-3.5" />
+                      <span>{buildingSpecId === spec.id ? 'Building Code .zip...' : 'Build & Download Product (.zip)'}</span>
+                    </button>
                   </div>
                 ))
               )}
@@ -640,10 +777,16 @@ export default function HudOverlay() {
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                           lead.category === 'micro_gig'
                             ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-cyan-500/20 text-cyan-300'
+                            : lead.category === 'remote_job'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-cyan-500/20 text-cyan-300'
                         }`}
                       >
-                        {lead.category === 'micro_gig' ? 'Quick Micro-Gig' : 'Market Alert (Info)'}
+                        {lead.category === 'micro_gig'
+                          ? 'Contract Gig (HN)'
+                          : lead.category === 'remote_job'
+                            ? 'Remote Job'
+                            : 'Market Alert (Info)'}
                       </span>
                       <span className="text-[10px] text-slate-400">{lead.estimated_value}</span>
                     </div>

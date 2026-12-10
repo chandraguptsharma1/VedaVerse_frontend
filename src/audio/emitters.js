@@ -10,8 +10,8 @@ import { B, FY, WORKSTATIONS, ZONES } from '../scene/officeLayout'
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 
-// Island sand ellipse from buildOffice: centre (5, 0), radii (31, 23). The waterline sits at e ≈ 0.97.
-const ISLAND = { cx: 5, cz: 0, rx: 31, rz: 23 }
+// Island sand ellipse from buildOffice: centre (5, 2), radii (31, 25) (south shore extended for RellyBee). The waterline sits at e ≈ 0.97.
+const ISLAND = { cx: 6, cz: 4, rx: 38, rz: 30 }
 const shore = (deg, e = 0.98) => {
   const a = (deg * Math.PI) / 180
   return v(ISLAND.cx + Math.cos(a) * ISLAND.rx * e, 0.2, ISLAND.cz + Math.sin(a) * ISLAND.rz * e)

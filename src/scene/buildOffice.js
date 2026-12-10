@@ -24,7 +24,6 @@ import {
   drawArcade,
   drawCafeMenu,
   drawDashboard,
-  drawMediaScreen,
   drawPainting,
   drawPresentation,
   drawRug,
@@ -38,10 +37,11 @@ import {
  */
 
 // Island ground: flat sand ellipse around (5, 0) sloping into the sea.
-const ISLAND_C = [5, 0]
-const ISLAND_R = [31, 23]
+// The south shore was pushed ~4 m outward (centre z 0→2, radius z 23→25) to make room for RellyBee Creative Studio.
+export const ISLAND_C = [6, 4]
+export const ISLAND_R = [38, 30]
 const islandE = (x, z) => Math.hypot((x - ISLAND_C[0]) / ISLAND_R[0], (z - ISLAND_C[1]) / ISLAND_R[1])
-const PROFILE = [[0, 0], [0.86, 0], [0.95, -0.3], [1.0, -0.55], [1.12, -1.4], [1.3, -2.2]]
+const PROFILE = [[0, 0], [0.88, 0], [0.97, -0.28], [1.04, -0.55], [1.16, -1.4], [1.34, -2.2]]
 export function officeGroundY(x, z) {
   const e = islandE(x, z)
   for (let i = 1; i < PROFILE.length; i++) {
@@ -136,6 +136,7 @@ export function buildOffice() {
     add(T(g), sandMat, 0, 0, 0, root, false)
   }
   const sea = createSea(root, (x, z) => (islandE(x, z) - 1) * 26, { inner: 12, outer: 160, shallowEdge: 3, deepEdge: 10 })
+  sea.mesh.position.y = -0.24
   own.push(sea.geometry, sea.material)
 
   // ======================= PLATFORM, FLOOR, DECKS =======================
@@ -755,7 +756,7 @@ export function buildOffice() {
     [HB.x, HB.z, 7.5, -0.4, 1.6],
     [23.8, 0.2, 9.5, 0.1, 2.2],
     [14.6, 9.3, 8.5, 0.9, 2.0],
-    [25.0, 8.2, 7.5, 0.4, 1.8],
+    [31.8, 8.0, 7.5, 0.4, 1.8],
     [-15.4, 8.0, 9, 2.2, 2.2],
     [-21.2, -2.6, 10, Math.PI, 2.2],
     [-15.2, -10.2, 8.5, Math.PI + 0.6, 1.6],
@@ -803,7 +804,7 @@ export function buildOffice() {
     [24.2, 2.6, 0.9], [-9, 8.8, 0.9], [4.5, 8.9, 0.9], [-1, -11.2, 1], [8.5, -11.0, 1], [-11.5, -11.0, 1],
   ])
     bush(x, z, s)
-  for (const [cx3, cz3, n] of [[30, 3, 5], [27.5, 12, 4], [-18, 12, 4], [-24, -3, 5], [12, 18, 4], [20, -16, 4], [-8, -18, 4]]) {
+  for (const [cx3, cz3, n] of [[30, 3, 5], [32.8, 13.5, 4], [-18, 12, 4], [-24, -3, 5], [-6.5, 19.5, 4], [20, -16, 4], [-8, -18, 4]]) {
     for (let i = 0; i < n; i++) {
       const x = cx3 + range(-1.5, 1.5)
       const z = cz3 + range(-1.2, 1.2)
@@ -838,100 +839,12 @@ export function buildOffice() {
   }
 
 
-  // ======================= MEDIA & TRAILER STUDIO WING (West Annex) =======================
-  {
-    const mw = ZONES.media
-    const mW = mw.x1 - mw.x0
-    const mD = mw.z1 - mw.z0
-    const mcx = (mw.x0 + mw.x1) / 2
-    const mcz = (mw.z0 + mw.z1) / 2
-
-    // Foundation + wooden floor
-    box(mW + 0.4, 0.5, mD + 0.4, M.stone, mcx, FY - 0.31, mcz, 1.2)
-    box(mW, 0.08, mD, M.floor, mcx, FY - 0.04, mcz, 1.4)
-
-    // Back wall (full height) + cutaway west & front walls
-    slab(mw.x0, mw.z0, mw.x1, mw.z0, 0, H)
-    box(mW + 0.25, 0.06, 0.28, M.cutCap, mcx, FY + H + 0.03, mw.z0)
-    slab(mw.x0, mw.z0, mw.x0, mw.z1, 0, CUT)
-    box(0.26, 0.05, mD + 0.2, M.cutCap, mw.x0, FY + CUT + 0.025, mcz)
-    slab(mw.x0, mw.z1, mw.x1, mw.z1, 0, CUT)
-    box(mW + 0.2, 0.05, 0.26, M.cutCap, mcx, FY + CUT + 0.025, mw.z1)
-
-    // Acoustic wall panels on back wall
-    for (let px = mw.x0 + 0.75; px <= mw.x1 - 0.75; px += 1.05) {
-      box(0.75, 2.0, 0.06, M.darkWood, px, FY + 1.5, mw.z0 + 0.14)
-    }
-
-    // Cinema / Trailer Screening Display
-    const mTex = tex('mediaScreen', 640, 340, (ctx, w, h) => drawMediaScreen(ctx, w, h, {}))
-    box(3.1, 1.7, 0.1, M.darkWood, mcx, FY + 1.85, mw.z0 + 0.18)
-    plane(2.9, 1.54, mTex, mcx, FY + 1.85, mw.z0 + 0.24, 0, { emissive: 0xffffff, emissiveMap: mTex, emissiveIntensity: 0.45 })
-
-    // "MEDIA STUDIO" wooden sign above the screen
-    const signT = boardTexture('MEDIA STUDIO')
-    own.push(signT)
-    const signM = new THREE.MeshStandardMaterial({ map: signT, roughness: 0.55 })
-    own.push(signM)
-    box(2.0, 0.34, 0.06, M.honey, mcx, FY + 3.0, mw.z0 + 0.16)
-    plane(1.9, 0.28, signM, mcx, FY + 3.0, mw.z0 + 0.2, 0)
-
-    // Producer & Editing Desk + Dual Monitors (Kiran's station)
-    const deskZ = mcz - 0.9
-    box(2.3, 0.08, 0.9, M.honey, mcx, FY + 0.74, deskZ)
-    for (const lx of [mcx - 0.95, mcx + 0.95]) {
-      for (const lz of [deskZ - 0.35, deskZ + 0.35]) {
-        box(0.08, 0.72, 0.08, M.darkWood, lx, FY + 0.36, lz)
-      }
-    }
-    for (const mx of [mcx - 0.5, mcx + 0.5]) {
-      box(0.86, 0.5, 0.05, M.darkWood, mx, FY + 1.1, deskZ - 0.22)
-      const glow = box(0.78, 0.42, 0.02, M.glow, mx, FY + 1.1, deskZ - 0.19)
-      glow.castShadow = false
-      glowMeshes.push(glow)
-    }
-
-    // Director's Chair
-    box(0.54, 0.06, 0.5, M.fabricTeal, mcx, FY + 0.44, deskZ + 0.78)
-    box(0.54, 0.44, 0.06, M.fabricTeal, mcx, FY + 0.7, deskZ + 1.02)
-    for (const cx2 of [mcx - 0.22, mcx + 0.22]) {
-      for (const cz2 of [deskZ + 0.56, deskZ + 0.98]) {
-        box(0.05, 0.42, 0.05, M.darkWood, cx2, FY + 0.21, cz2)
-      }
-    }
-
-    // QA & Upload Console + Studio Ring Light (Rhea's station)
-    const qx = mw.x0 + 1.15
-    const qz = mcz + 1.35
-    box(1.1, 0.08, 0.65, M.honey, qx, FY + 0.74, qz)
-    for (const lx of [qx - 0.45, qx + 0.45]) {
-      box(0.06, 0.72, 0.06, M.darkWood, lx, FY + 0.36, qz)
-    }
-    box(0.7, 0.42, 0.04, M.darkWood, qx, FY + 1.06, qz - 0.18)
-    const qGlow = box(0.62, 0.36, 0.02, M.glow, qx, FY + 1.06, qz - 0.15)
-    qGlow.castShadow = false
-    glowMeshes.push(qGlow)
-
-    const tx = mw.x1 - 1.05
-    const tz = mcz + 1.45
-    add(T(new THREE.CylinderGeometry(0.04, 0.16, 1.5, 8)), M.darkWood, tx, FY + 0.75, tz)
-    const ring = add(T(new THREE.TorusGeometry(0.26, 0.032, 8, 20)), M.glow, tx, FY + 1.6, tz)
-    ring.rotation.y = Math.PI / 5
-    glowMeshes.push(ring)
-
-    // Warm studio light
-    const mLight = new THREE.PointLight(0xffd6a5, 3, 11, 1.6)
-    mLight.position.set(mcx, FY + 2.8, mcz)
-    root.add(mLight)
-    zoneLights.push(mLight)
-  }
-
   // ---- finalize instancing ----
   // ======================= PIER + SIGNPOST (front, like the island landing) =======================
   {
     const PIER_X = PX
-    const z0 = 17.5
-    const z1 = 33
+    const z0 = 25.5
+    const z1 = 39.5
     const deckY = 0.6
     // stepping planks from the porch steps to the pier
     for (let z = B.z1 + 3.0; z < z0; z += 0.85)
@@ -964,7 +877,7 @@ export function buildOffice() {
     const spZ = B.z1 + 4.6
     const gy = officeGroundY(spX, spZ)
     box(0.16, 2.9, 0.16, M.darkWood, spX, gy + 1.45, spZ)
-    ;[['Island Office', 0.3], ['Media Studio', 1.4], ['Fire Camp', -0.9], ['Chill Zone', 2.4]].forEach(([text, ry], i) => {
+    ;[['Vedaverse Office', 0.3], ['RellyBee Studio', 2.2], ['Outdoor Cinema', 2.7], ['Fire Camp', -0.9]].forEach(([text, ry], i) => {
       const t = boardTexture(text)
       own.push(t)
       const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })
@@ -978,6 +891,104 @@ export function buildOffice() {
       const back = add(pl.geometry, mat, 0.55, 0, -0.035, g, false)
       back.rotation.y = Math.PI
     })
+  }
+
+
+  // ======================= 5-SEAT CODING LAB CABIN (Beach Corner x[21..30], z[9.5..16.5]) =======================
+  {
+    const cl = { x0: 21.0, x1: 30.0, z0: 9.5, z1: 16.5 }
+    const clW = cl.x1 - cl.x0
+    const clD = cl.z1 - cl.z0
+    const clcx = (cl.x0 + cl.x1) / 2
+    const clcz = (cl.z0 + cl.z1) / 2
+
+    // Stone foundation + wooden floor + beach boardwalk steps at front
+    box(clW + 0.5, 0.5, clD + 0.5, M.stone, clcx, FY - 0.31, clcz, 1.2)
+    box(clW, 0.08, clD, M.floor, clcx, FY - 0.04, clcz, 1.4)
+    box(2.8, 0.1, 1.3, M.deck, clcx, FY - 0.05, cl.z1 + 0.6)
+
+    // Back wall (full height with 2 windows) + cutaway side/front walls
+    slab(cl.x0, cl.z0, cl.x1, cl.z0, 0, SILL)
+    slab(cl.x0, cl.z0, cl.x1, cl.z0, HEAD, H)
+    slab(cl.x0, cl.z0, 22.8, cl.z0, SILL, HEAD)
+    slab(24.6, cl.z0, 26.4, cl.z0, SILL, HEAD)
+    slab(28.2, cl.z0, cl.x1, cl.z0, SILL, HEAD)
+    for (const wx of [23.7, 27.3]) {
+      const wg = box(1.8, HEAD - SILL, 0.04, M.glass, wx, FY + (SILL + HEAD) / 2, cl.z0)
+      wg.castShadow = false
+      glowMeshes.push(wg)
+    }
+    box(clW + 0.25, 0.06, 0.28, M.cutCap, clcx, FY + H + 0.03, cl.z0)
+
+    // Cutaway left, right & front walls (entrance gap at x[24.6..26.4] on z1)
+    slab(cl.x0, cl.z0, cl.x0, cl.z1, 0, CUT)
+    slab(cl.x1, cl.z0, cl.x1, cl.z1, 0, CUT)
+    slab(cl.x0, cl.z1, 24.6, cl.z1, 0, CUT)
+    slab(26.4, cl.z1, cl.x1, cl.z1, 0, CUT)
+    for (const [x0, z0, x1, z1] of [
+      [cl.x0, cl.z0, cl.x0, cl.z1],
+      [cl.x1, cl.z0, cl.x1, cl.z1],
+      [cl.x0, cl.z1, 24.6, cl.z1],
+      [26.4, cl.z1, cl.x1, cl.z1],
+    ]) {
+      const alongX = Math.abs(x1 - x0) > 0.1
+      const len = alongX ? x1 - x0 : z1 - z0
+      box(alongX ? len : 0.26, 0.05, alongX ? 0.26 : len, M.cutCap, (x0 + x1) / 2, FY + CUT + 0.025, (z0 + z1) / 2)
+    }
+
+    // "CODING LAB · 5 DEVS" Signboard over front entrance
+    const cSign = boardTexture('CODING LAB')
+    own.push(cSign)
+    box(2.6, 0.44, 0.08, M.darkWood, clcx, FY + 2.45, cl.z1 + 0.06)
+    plane(2.45, 0.36, cSign, clcx, FY + 2.45, cl.z1 + 0.11, 0, { emissive: 0x34d399, emissiveMap: cSign, emissiveIntensity: 0.35 })
+
+    // 5 Dedicated Coding Workstations (3 back row + 2 front row)
+    const devStations = [
+      [22.7, 11.3, 0],
+      [25.5, 11.3, 0],
+      [28.3, 11.3, 0],
+      [23.7, 14.3, Math.PI],
+      [27.3, 14.3, Math.PI],
+    ]
+    for (const [dx, dz, rot] of devStations) {
+      const sg = new THREE.Group()
+      sg.position.set(dx, 0, dz)
+      sg.rotation.y = rot
+      root.add(sg)
+      box(1.65, 0.07, 0.8, M.honey, 0, FY + 0.74, 0, 1, sg)
+      for (const lx of [-0.72, 0.72]) for (const lz of [-0.32, 0.32]) box(0.06, 0.72, 0.06, M.darkWood, lx, FY + 0.36, lz, 1, sg)
+      for (const mx of [-0.38, 0.38]) {
+        box(0.66, 0.4, 0.04, M.darkWood, mx, FY + 1.04, -0.22, 1, sg)
+        const gl = box(0.6, 0.34, 0.02, M.glow, mx, FY + 1.04, -0.19, 1, sg)
+        gl.castShadow = false
+        glowMeshes.push(gl)
+      }
+      box(0.48, 0.06, 0.46, M.fabricTeal, 0, FY + 0.44, 0.72, 1, sg)
+      box(0.48, 0.42, 0.06, M.fabricTeal, 0, FY + 0.68, 0.94, 1, sg)
+    }
+
+    // Server rack tower + warm cabin light + ceiling fan + roof in shell
+    box(0.55, 1.5, 0.55, M.darkWood, cl.x0 + 0.6, FY + 0.75, cl.z0 + 0.6)
+    const srvLed = box(0.4, 0.08, 0.02, M.glow, cl.x0 + 0.6, FY + 1.25, cl.z0 + 0.89)
+    glowMeshes.push(srvLed)
+
+    const clLight = new THREE.PointLight(0xd1fae5, 3.5, 14, 1.6)
+    clLight.position.set(clcx, FY + 2.7, clcz)
+    root.add(clLight)
+    zoneLights.push(clLight)
+
+    const clFan = new THREE.Group()
+    clFan.position.set(clcx, FY + 2.95, clcz)
+    root.add(clFan)
+    add(T(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 6)), M.darkWood, 0, 0.1, 0, clFan, false)
+    for (let b = 0; b < 4; b++) {
+      const blade = box(0.9, 0.02, 0.16, M.honey, Math.cos((b * Math.PI) / 2) * 0.48, 0, Math.sin((b * Math.PI) / 2) * 0.48, 1, clFan)
+      blade.rotation.y = (b * Math.PI) / 2
+    }
+    fans.push(clFan)
+
+    const clRoof = box(clW + 1.0, 0.16, clD + 1.0, M.roof, clcx, FY + H + 0.25, clcz, 0.9, roofGroup)
+    clRoof.castShadow = true
   }
 
   batch.build(root)
@@ -1040,7 +1051,6 @@ export function buildOffice() {
       screens.founderPc.redraw(state)
       screens.presentation.redraw(state)
       screens.whiteboard.redraw(state)
-      if (screens.mediaScreen) screens.mediaScreen.redraw(state)
     }
   }
 
@@ -1055,6 +1065,13 @@ export function buildOffice() {
       mats.forEach((m) => m.dispose())
     })
   }
+
+  // clickable entrance (island landing): handled in OfficeScene via userData.hit
+  const doorHit = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.6), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }))
+  doorHit.position.set(PX, FY + 1.3, B.z1 + 1.2)
+  doorHit.userData.hit = 'main-door'
+  root.add(doorHit)
+  own.push(doorHit.geometry, doorHit.material)
 
   return { root, animate, applyEnvironment, updateScreens, setShell, dispose }
 }

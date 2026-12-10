@@ -217,6 +217,7 @@ export const CAMERA_PRESETS = {
   lounge: { pos: v(-2.5, 7, 8.5), target: v(-10.3, 0.9, 1.0) },
   founder: { pos: v(-4.8, 6.0, -0.6), target: v(-10.3, 0.9, -6.8) },
   coffee: { pos: v(13, 6.5, 6), target: v(6.5, 1, -0.6) },
+  coding: { pos: v(31.5, 8.8, 22.5), target: v(25.5, 0.9, 13.0) },
   media: { pos: v(-10.5, 6.8, 3.8), target: v(-15.3, 0.9, -4.5) },
   campfire: { pos: v(18.4, 8.5, 10.2), target: v(19.4, 0.4, -0.5) },
 }

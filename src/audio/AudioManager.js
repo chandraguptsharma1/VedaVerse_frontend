@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { SOUNDS } from './soundBank'
+import { SYNTH } from './synth'
 import { useAudioStore } from '../store/useAudioStore'
 
 /*
@@ -454,6 +455,7 @@ class AudioManager {
   }
 
   async _fetchDecode(def) {
+    if (def.synth) return SYNTH[def.synth](this.ctx) // generated in code: nothing to download
     let lastErr = null
     for (const ext of this.formats) {
       const url = `${BASE}${def.file}.${ext}`

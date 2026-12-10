@@ -69,6 +69,10 @@ export const SOUNDS = {
     sprites: [[0, 0.38], [0.53, 0.38], [1.06, 0.38], [1.59, 0.38], [2.12, 0.38], [2.65, 0.38], [3.18, 0.38], [3.71, 0.38], [4.24, 0.28], [4.67, 0.38], [5.2, 0.38], [5.73, 0.38]],
   },
 
+  // ------------------------------------------------------------------ RellyBee studio (generated in code, see synth.js)
+  rbProjector: { file: 'synth/rb-projector', synth: 'projector', bus: 'office', volume: 0.55, ref: 1.6, priority: 5 },
+  rbRenderDone: { file: 'synth/rb-render-done', synth: 'renderDone', bus: 'sfx', volume: 0.5, ref: 3, voicePriority: 3, priority: 5 },
+
   // ------------------------------------------------------------------ backend events
   taskComplete: { file: 'events/task-complete', bus: 'sfx', volume: 0.5, ref: 4, voicePriority: 3, priority: 5 },
   saleChime: { file: 'events/sale-chime', bus: 'sfx', volume: 0.45, voicePriority: 3, priority: 5 },

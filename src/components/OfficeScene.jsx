@@ -1,15 +1,20 @@
 import React, { useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { Html, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { AGENT_LAYOUT, useOfficeStore } from '../store/useOfficeStore'
+import Humanoid from './Humanoid'
 import { buildOffice } from '../scene/buildOffice'
 import { CAMERA_PRESETS, WORKSTATIONS, deskCamera } from '../scene/officeLayout'
 import DayNightRig, { QUALITY } from './DayNightRig'
 import Workstation from './Workstation'
 import AgentCharacter, { AGENT_ORDER } from './AgentCharacter'
-import MediaAgents from './MediaAgents'
 import SpatialAudio from './SpatialAudio'
+import { buildStudio } from '../scene/rellybee/buildStudio'
+import { RB, RB_CAMERAS } from '../scene/rellybee/layout'
+import { useStudioStore, studioScreenState } from '../store/useStudioStore'
+import StudioAgents from './rellybee/StudioAgents'
+import StudioAudio from './rellybee/StudioAudio'
 
 /*
  * The Vedaverse studio: an open-roof tropical wooden office on the island. The static world is
@@ -23,7 +28,8 @@ function presetFor(name, selectedAgentId) {
 }
 
 // Landing view of the whole building from the sea side (the pier leads to the porch).
-export const ISLAND_VIEW = { pos: new THREE.Vector3(19, 10.5, 37), target: new THREE.Vector3(-2.5, 2.8, 3) }
+// (widened a little so the new RellyBee cottage is in frame next to the main house)
+export const ISLAND_VIEW = { pos: new THREE.Vector3(24, 11.5, 40), target: new THREE.Vector3(1.5, 2.6, 8) }
 
 function CameraController({ controlsRef }) {
   const { camera } = useThree()
@@ -54,6 +60,16 @@ function CameraController({ controlsRef }) {
     if (cameraPreset.name === 'island' || useOfficeStore.getState().view !== 'office') return
     fly(presetFor(cameraPreset.name, useOfficeStore.getState().selectedAgentId))
   }, [cameraPreset])
+
+  // RellyBee / outdoor destinations (declared after the island effects so they win when both fire together)
+  const nav = useStudioStore((s) => s.nav)
+  useEffect(() => {
+    if (!nav.name) return
+    if (nav.name === 'island') return fly(ISLAND_VIEW, 2.4)
+    const key = nav.name.replace(/^rb:/, '')
+    const p = RB_CAMERAS[key]
+    if (p) fly(p, key === 'exterior' || key === 'cinema' || key === 'beach' ? 2.2 : 2.6)
+  }, [nav])
 
   useFrame((_, delta) => {
     const a = anim.current
@@ -107,7 +123,6 @@ function Office({ officeRef }) {
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
     office.animate(t, Math.min(dt, 0.1))
-    // roof on for the island landing, lifted off for the cutaway office
     const goal = useOfficeStore.getState().view === 'island' ? 1 : 0
     const step = Math.min(dt, 0.1) * (goal ? 0.9 : 0.75)
     const prev = shell.current
@@ -118,12 +133,111 @@ function Office({ officeRef }) {
       office.updateScreens(screenState(useOfficeStore.getState()), t)
     }
   })
-  return <primitive object={office.root} />
+  const goTo = useStudioStore((s) => s.goTo)
+  return (
+    <primitive
+      object={office.root}
+      onClick={(e) => {
+        if (e.object.userData.hit === 'main-door' && useOfficeStore.getState().view === 'island') {
+          e.stopPropagation()
+          goTo('main')
+        }
+      }}
+      onPointerOver={(e) => {
+        if (e.object.userData.hit === 'main-door') document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={(e) => {
+        if (e.object.userData.hit === 'main-door') document.body.style.cursor = ''
+      }}
+    />
+  )
+}
+
+/*
+ * RellyBee Creative Studio: same Canvas, same DayNightRig, same island. The cottage is one building; entering lifts
+ * the roof and lowers the upper walls. The interior (furniture, screens) is built lazily the first time it is needed.
+ */
+const STUDIO_CENTER = new THREE.Vector3(RB.cx, 1, RB.cz)
+function Studio({ studioRef }) {
+  const studio = useMemo(() => buildStudio(), [])
+  studioRef.current = studio
+  useEffect(() => () => studio.dispose(), [studio])
+  const shell = useRef(1)
+  const nextScreens = useRef(0)
+  const frames = useRef(0)
+  const enterStudio = useStudioStore((s) => s.enterStudio)
+  const placeNow = useStudioStore((s) => s.place)
+
+  useFrame(({ clock, camera }, dt) => {
+    const t = clock.elapsedTime
+    const d = Math.min(dt, 0.1)
+    const s = useStudioStore.getState()
+    const open = !!s.studioView
+    frames.current++
+    // lazy interior: when someone is close or inside; deferred a few frames so the first paint is not delayed
+    if (!studio.interiorBuilt && frames.current > 40 && (open || camera.position.distanceTo(STUDIO_CENTER) < 45)) studio.ensureInterior()
+    studio.animate(t, d, camera.position)
+    studio.setDoor(open)
+    // roof on for the exterior, lifted when inside (never both buildings' interiors at once: main keeps its own state)
+    const goal = open && studio.interiorBuilt ? 0 : 1
+    const step = d * (goal ? 0.9 : 0.75)
+    const prev = shell.current
+    shell.current = goal > prev ? Math.min(goal, prev + step) : Math.max(goal, prev - step)
+    if (shell.current !== prev || t < 0.3) studio.setShell(shell.current)
+    if (t >= nextScreens.current) {
+      nextScreens.current = t + (open ? 0.25 : 1.0)
+      studio.updateScreens(studioScreenState(s), t)
+    }
+  })
+  void placeNow
+  return (
+    <primitive
+      object={studio.root}
+      onClick={(e) => {
+        if (e.object.userData.hit === 'rb-door' && !useStudioStore.getState().studioView) {
+          e.stopPropagation()
+          enterStudio('overview')
+        }
+      }}
+      onPointerOver={(e) => {
+        if (e.object.userData.hit === 'rb-door') document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={(e) => {
+        if (e.object.userData.hit === 'rb-door') document.body.style.cursor = ''
+      }}
+    />
+  )
+}
+
+/** Floating "enter" pills over both entrances on the island view. */
+function EntrancePills() {
+  const view = useOfficeStore((s) => s.view)
+  const studioOpen = useStudioStore((s) => !!s.studioView)
+  const goTo = useStudioStore((s) => s.goTo)
+  const enterStudio = useStudioStore((s) => s.enterStudio)
+  if (view !== 'island' || studioOpen) return null
+  const pill = 'px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shadow-lg border backdrop-blur-sm active:scale-95 transition-transform'
+  return (
+    <>
+      <Html position={[RB.cx - 3.6 - 1.2, 3.6, RB.cz - 0.5]} center distanceFactor={26} zIndexRange={[5, 0]}>
+        <button type="button" onClick={() => enterStudio('overview')} className={`${pill} bg-[#25262b]/90 border-amber-400/70 text-amber-300`}>
+          🐝 Enter RellyBee →
+        </button>
+      </Html>
+      <Html position={[-1.8, 4.9, 7.6]} center distanceFactor={26} zIndexRange={[5, 0]}>
+        <button type="button" onClick={() => goTo('main')} className={`${pill} bg-[#173e3b]/90 border-white/50 text-white`}>
+          Enter Vedaverse →
+        </button>
+      </Html>
+    </>
+  )
 }
 
 export default function OfficeScene() {
   const controlsRef = useRef(null)
   const officeRef = useRef(null)
+  const studioRef = useRef(null)
+  const studioOpen = useStudioStore((s) => !!s.studioView)
   const qualityKey = useOfficeStore((s) => s.quality)
   const quality = QUALITY[qualityKey] || QUALITY.medium
   const setView = useOfficeStore((s) => s.setView)
@@ -149,7 +263,10 @@ export default function OfficeScene() {
         shadowExtent={30}
         center={[3, 0, -1]}
         fogDensity={0.0045}
-        onUpdate={(env, t) => officeRef.current?.applyEnvironment(env, t)}
+        onUpdate={(env, t) => {
+          officeRef.current?.applyEnvironment(env, t)
+          studioRef.current?.applyEnvironment(env, t) // same sun, moon and lamp state for both buildings
+        }}
       />
       <Office officeRef={officeRef} />
       {Object.keys(WORKSTATIONS).map((id) => (
@@ -158,7 +275,45 @@ export default function OfficeScene() {
       {AGENT_ORDER.map((id) => (
         <AgentCharacter key={`ag-${id}`} agentId={id} />
       ))}
-      <MediaAgents />
+      {[
+        { id: 'kai', name: 'Arjun · Lead Dev', color: '#10b981', pos: [22.7, 0.2, 12.0], rot: Math.PI, phase: 0.3 },
+        { id: 'ivy', name: 'Meera · API Dev', color: '#38bdf8', pos: [25.5, 0.2, 12.0], rot: Math.PI, phase: 1.1 },
+        { id: 'rex', name: 'Rohan · 3D Dev', color: '#818cf8', pos: [28.3, 0.2, 12.0], rot: Math.PI, phase: 1.9 },
+        { id: 'luna', name: 'Tara · AI Dev', color: '#f59e0b', pos: [23.7, 0.2, 13.6], rot: 0, phase: 2.7 },
+        { id: 'pixel', name: 'Kabir · QA/.zip', color: '#14b8a6', pos: [27.3, 0.2, 13.6], rot: 0, phase: 3.4 },
+      ].map((dev) => (
+        <group
+          key={dev.name}
+          position={dev.pos}
+          rotation={[0, dev.rot, 0]}
+          onClick={(e) => {
+            e.stopPropagation()
+            useOfficeStore.getState().setActiveTab('specs')
+            useOfficeStore.getState().setDrawerOpen(true)
+            useOfficeStore.getState().setCameraPreset('coding')
+          }}
+        >
+          <Humanoid agentId={dev.id} color={dev.color} actionRef={{ current: { action: 'type', phase: dev.phase } }} />
+          {view === 'office' && (
+            <Html position={[0, 1.85, 0]} center distanceFactor={16} zIndexRange={[10, 0]}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  useOfficeStore.getState().setActiveTab('specs')
+                  useOfficeStore.getState().setDrawerOpen(true)
+                }}
+                className="px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap bg-emerald-950/85 border border-emerald-400/50 text-emerald-100 shadow"
+              >
+                {dev.name}
+              </button>
+            </Html>
+          )}
+        </group>
+      ))}
+            <Studio studioRef={studioRef} />
+      <StudioAgents />
+      <EntrancePills />
       <OrbitControls
         ref={controlsRef}
         target={start.target.toArray()}
@@ -166,12 +321,13 @@ export default function OfficeScene() {
         enableDamping
         dampingFactor={0.08}
         maxPolarAngle={Math.PI / 2.15}
-        minDistance={3}
+        minDistance={studioOpen ? 1.6 : 3}
         maxDistance={view === 'office' ? 48 : 75}
         touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
       />
       <CameraController controlsRef={controlsRef} />
       <SpatialAudio />
+      <StudioAudio />
     </Canvas>
   )
 }

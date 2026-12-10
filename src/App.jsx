@@ -1,30 +1,9 @@
-import React, { useEffect } from 'react'
-import { useOfficeStore } from './store/useOfficeStore'
-import OfficeScene from './components/OfficeScene'
-import HudOverlay from './components/HudOverlay'
-import LandscapePrompt from './components/LandscapePrompt'
-import IslandLanding from './components/IslandLanding'
-
+import React, { lazy, Suspense, useState } from 'react'
+import BusinessOffice from './components/BusinessOffice'
+import { token } from './officeApi'
+const World = lazy(() => import('./WorldApp'))
 export default function App() {
-  const fetchInitialState = useOfficeStore((s) => s.fetchInitialState)
-  const connectWebSocket = useOfficeStore((s) => s.connectWebSocket)
-
-  useEffect(() => {
-    fetchInitialState()
-    connectWebSocket()
-  }, [fetchInitialState, connectWebSocket])
-
-  const view = useOfficeStore((s) => s.view)
-  const inOffice = view === 'office'
-
-  return (
-    <main
-      className={`relative w-screen h-[100dvh] overflow-hidden bg-[#a9deed]`}
-    >
-      {/* One continuous world: the island landing and the office are the same building. */}
-      <OfficeScene />
-      {inOffice ? <HudOverlay /> : <IslandLanding />}
-      <LandscapePrompt />
-    </main>
-  )
+  const [world, setWorld] = useState(false)
+  if (!world || !token()) return <BusinessOffice onWorld={() => setWorld(true)} />
+  return <Suspense fallback={<div className="business-office">Loading 3D office…</div>}><World /><button className="bo-world-button" onClick={() => setWorld(false)}>Orders & earning desk</button></Suspense>
 }

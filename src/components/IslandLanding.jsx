@@ -1,3 +1,4 @@
+import { useStudioStore } from '../store/useStudioStore'
 import React, { useEffect } from 'react'
 import { useOfficeStore } from '../store/useOfficeStore'
 import TimeControls from './TimeControls'
@@ -8,6 +9,7 @@ const ENTER_DURATION_MS = 2600
 export default function IslandLanding() {
   const view = useOfficeStore((s) => s.view)
   const setView = useOfficeStore((s) => s.setView)
+  const enterOffice = useOfficeStore((s) => s.enterOffice)
   const resetIslandCamera = useOfficeStore((s) => s.resetIslandCamera)
   const wsConnected = useOfficeStore((s) => s.wsConnected)
   const agents = useOfficeStore((s) => s.agents)
@@ -60,15 +62,45 @@ export default function IslandLanding() {
         <p className="text-sm sm:text-base mb-4">
           Welcome to our island. Six AI agents work inside the house, day and night.
         </p>
-        <button
-          type="button"
-          onClick={() => setView('entering')}
-          disabled={entering}
-          className="pointer-events-auto rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#164b48] shadow-lg hover:bg-amber-50 active:scale-95 transition-transform"
-          style={{ textShadow: 'none' }}
-        >
-          Explore the office →
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              useOfficeStore.getState().setActiveOffice('vedaverse')
+              setView('entering')
+            }}
+            disabled={entering}
+            className="pointer-events-auto rounded-full bg-white px-5 py-3 text-sm font-semibold text-[#164b48] shadow-lg hover:bg-amber-50 active:scale-95 transition-transform"
+            style={{ textShadow: 'none' }}
+          >
+            Explore Vedaverse →
+          </button>
+          <button
+            type="button"
+            onClick={() => useStudioStore.getState().enterStudio('overview')}
+            disabled={entering}
+            className="pointer-events-auto rounded-full bg-amber-400 px-5 py-3 text-sm font-semibold text-stone-950 shadow-lg hover:bg-amber-300 active:scale-95 transition-transform"
+            style={{ textShadow: 'none' }}
+          >
+            RellyBee Studio →
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const st = useOfficeStore.getState()
+              st.setActiveOffice('vedaverse')
+              st.setView('office')
+              st.setCameraPreset('coding')
+              st.setActiveTab('specs')
+              st.setDrawerOpen(true)
+            }}
+            disabled={entering}
+            className="pointer-events-auto rounded-full bg-emerald-500 px-5 py-3 text-sm font-semibold text-white shadow-lg hover:bg-emerald-400 active:scale-95 transition-transform"
+            style={{ textShadow: 'none' }}
+          >
+            Coding Lab →
+          </button>
+        </div>
       </section>
 
       <aside

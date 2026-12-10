@@ -276,3 +276,70 @@ export function boardTexture(text) {
     { wrap: false },
   )
 }
+
+
+/** RellyBee Creative Studio wooden signboard with honeybee emblem. */
+export function rellybeeSign() {
+  return canvasTexture(512, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#1c1917'
+    ctx.fillRect(0, 0, w, h)
+    ctx.strokeStyle = '#eab308'
+    ctx.lineWidth = 6
+    ctx.strokeRect(8, 8, w - 16, h - 16)
+
+    // Honeybee emblem on left
+    ctx.save()
+    ctx.translate(64, h / 2)
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.85)'
+    ctx.beginPath()
+    ctx.ellipse(-8, -16, 12, 7, -0.4, 0, Math.PI * 2)
+    ctx.ellipse(8, -16, 12, 7, 0.4, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#eab308'
+    ctx.beginPath()
+    ctx.ellipse(0, 2, 20, 14, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#1c1917'
+    ctx.fillRect(-7, -11, 5, 26)
+    ctx.fillRect(4, -11, 5, 26)
+    ctx.restore()
+
+    ctx.fillStyle = '#fef3c7'
+    ctx.font = 'bold 52px Georgia, serif'
+    ctx.fillText('RellyBee', 112, 78)
+    ctx.fillStyle = '#facc15'
+    ctx.font = '600 22px system-ui, sans-serif'
+    ctx.fillText('CREATIVE STUDIO', 116, 118)
+  }, { wrap: false })
+}
+
+/** Original fictional movie poster artwork (no copyrighted film imagery). */
+export function fictionalPoster(title, subtitle, bg1 = '#1e1b4b', bg2 = '#f59e0b') {
+  return canvasTexture(192, 256, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, bg1)
+    g.addColorStop(1, '#090d16')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = bg2
+    ctx.beginPath()
+    ctx.arc(w / 2, h * 0.42, 46, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#0f172a'
+    ctx.beginPath()
+    ctx.moveTo(0, h * 0.65)
+    ctx.lineTo(w * 0.45, h * 0.48)
+    ctx.lineTo(w, h * 0.68)
+    ctx.lineTo(w, h)
+    ctx.lineTo(0, h)
+    ctx.closePath()
+    ctx.fill()
+    ctx.fillStyle = '#fef3c7'
+    ctx.font = 'bold 20px Georgia, serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(title, w / 2, h - 46)
+    ctx.fillStyle = '#facc15'
+    ctx.font = '12px system-ui'
+    ctx.fillText(subtitle, w / 2, h - 22)
+  }, { wrap: false })
+}

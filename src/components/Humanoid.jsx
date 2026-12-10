@@ -17,7 +17,20 @@ export const AGENT_LOOKS = {
   revenue_monitor: { skin: '#d9a77f', hair: '#5a2e1a', hairStyle: 'long', pants: '#3b4b3f', shoes: '#f4f4f4', extra: 'headset' },
   manager_agent: { skin: '#b87a52', hair: '#6b6b6b', hairStyle: 'short', pants: '#1f2937', shoes: '#1a1a1a', extra: 'tie' },
   media_producer: { skin: '#c68e63', hair: '#1b1410', hairStyle: 'short', pants: '#27272a', shoes: '#f59e0b', extra: 'headset' },
+  rex: { skin: '#b87a52', hair: '#2a1d15', hairStyle: 'short', pants: '#1c1917', shoes: '#eab308', extra: 'tie' },
+  ivy: { skin: '#f1c7a5', hair: '#3b2a1e', hairStyle: 'bun', pants: '#292524', shoes: '#fef3c7', extra: 'glasses' },
+  luna: { skin: '#d9a77f', hair: '#1c1410', hairStyle: 'long', pants: '#334155', shoes: '#f59e0b' },
+  kai: { skin: '#c68e63', hair: '#0f0b08', hairStyle: 'short', pants: '#1c1917', shoes: '#38bdf8', extra: 'headset' },
+  pixel: { skin: '#e8b98f', hair: '#5a2e1a', hairStyle: 'short', pants: '#1e293b', shoes: '#14b8a6', extra: 'beanie' },
+  buzz: { skin: '#8d5a3b', hair: '#1b1410', hairStyle: 'short', pants: '#1c1917', shoes: '#facc15', extra: 'cap' },
   media_qa: { skin: '#e8b98f', hair: '#3b2a1e', hairStyle: 'ponytail', pants: '#312e81', shoes: '#f4f4f4', extra: 'glasses' },
+  // RellyBee Creative Studio (separate identities, same rig)
+  rb_rex: { skin: '#b87a52', hair: '#1a1410', hairStyle: 'short', pants: '#2a2a2e', shoes: '#f2b11d', extra: 'cap' },
+  rb_ivy: { skin: '#e8b98f', hair: '#7a3b1e', hairStyle: 'bun', pants: '#33413b', shoes: '#f4f4f4', extra: 'glasses' },
+  rb_luna: { skin: '#d9a77f', hair: '#1c1230', hairStyle: 'long', pants: '#2b2540', shoes: '#e9dcc0', extra: null },
+  rb_kai: { skin: '#8d5a3b', hair: '#0f0b08', hairStyle: 'short', pants: '#232a3a', shoes: '#f4f4f4', extra: 'headset' },
+  rb_pixel: { skin: '#f1c7a5', hair: '#d4467a', hairStyle: 'ponytail', pants: '#3a2f2f', shoes: '#f2b11d', extra: 'beanie' },
+  rb_buzz: { skin: '#c68e63', hair: '#2a1d14', hairStyle: 'short', pants: '#1f1f22', shoes: '#f2b11d', extra: 'tie' },
 }
 
 // ---------- Shared geometries (created once) ----------
@@ -155,6 +168,28 @@ export function poseFor(action, t, p, seat) {
       p.lShoulderX = -0.2
       p.headY = Math.sin(t * 0.5) * 0.2
       break
+    case 'record': {
+      // voiceover booth: standing at the mic, one hand on the headphones, expressive nods
+      p.rShoulderX = -1.05
+      p.rShoulderZ = -0.45
+      p.rElbowX = -2.1
+      p.lShoulderX = -0.25
+      p.headX = -0.05 + Math.sin(t * 2.4) * 0.05
+      p.headY = Math.sin(t * 0.9) * 0.08
+      p.spineX = 0.03 + Math.sin(t * 1.4) * 0.02
+      break
+    }
+    case 'review': {
+      // seated, leaning back and watching a screening: slow nods, occasional hand to chin
+      sit(p, seat)
+      p.spineX = -0.2
+      p.lShoulderX = p.rShoulderX = -0.35
+      p.lElbowX = p.rElbowX = -0.8
+      p.headX = Math.sin(t * 0.8) * 0.06
+      p.headY = Math.sin(t * 0.3) * 0.08
+      if (Math.sin(t * 0.35) > 0.55) handToChin(p)
+      break
+    }
     case 'meeting': {
       sit(p, seat)
       p.lShoulderX = p.rShoulderX = -0.7
